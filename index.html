@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f0b14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Together" />
+  <title>Together — Couples Intimacy &amp; Connection Game</title>
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" href="" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0f0b14;
+      --bg-elev: #191322;
+      --bg-card: #221a2e;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f7f2fb;
+      --muted: #b6a8c9;
+      --accent: #e85d8a;
+      --accent-2: #9b6bff;
+      --warm: #f59e0b;
+      --safe: #34d399;
+      --danger: #fb7185;
+      --radius: 20px;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      width: 100%;
+      overflow-x: hidden;
+      background: radial-gradient(circle at top right, #231533 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:hover { background: rgba(255, 255, 255, 0.11); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+      color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-safe {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.35);
+      color: #a7f3d0;
+    }
+    .btn-warm {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+    }
+    .btn-sm { padding: 7px 12px; font-size: 0.85rem; border-radius: 11px; }
+
+    /* Onboarding */
+    .onboard-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .onboard-card {
+      width: 100%;
+      max-width: 500px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+    }
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+    .brand-heart {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.94rem;
+      line-height: 1.5;
+      margin: 0 0 18px;
+    }
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.25);
+      outline: none;
+    }
+    .input:focus { border-color: var(--accent); }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .consent-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin: 14px 0 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .check-row input {
+      margin-top: 3px;
+      accent-color: var(--accent);
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.86rem;
+      margin-top: 8px;
+      min-height: 1.2em;
+    }
+
+    /* Main App Layout */
+    .app-shell {
+      min-height: 100vh;
+      width: 100%;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      background: rgba(15, 11, 20, 0.85);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      flex-wrap: wrap;
+    }
+    .live-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      color: #a7f3d0;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    @media (min-width: 900px) {
+      .workspace {
+        grid-template-columns: 320px 1fr;
+        align-items: start;
+        padding: 22px;
+      }
+    }
+
+    /* Sidebar Panel */
+    .panel {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel-title {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 0;
+    }
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .chip {
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chip.active {
+      background: rgba(232, 93, 138, 0.22);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .toggle-row small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+      margin-top: 2px;
+    }
+    .switch {
+      appearance: none;
+      width: 44px;
+      height: 25px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s;
+    }
+    .switch:checked { background: var(--accent); }
+    .switch:checked::after { transform: translateX(19px); }
+
+    /* Stage & Card */
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+    .stage-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+    .card-stage {
+      position: relative;
+      min-height: 390px;
+      display: flex;
+      align-items: stretch;
+      touch-action: pan-y;
+      overflow: hidden;
+      border-radius: 26px;
+    }
+    .play-card {
+      position: relative;
+      width: 100%;
+      background: linear-gradient(160deg, #281e38 0%, #1c1428 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 26px;
+      padding: 24px 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+      overflow: hidden;
+      user-select: none;
+    }
+    .play-card.dragging { transition: none; }
+
+    .swipe-badge {
+      position: absolute;
+      top: 22px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .swipe-badge.next {
+      right: 20px;
+      background: rgba(155, 107, 255, 0.25);
+      border: 1.5px solid var(--accent-2);
+      color: #e9d5ff;
+    }
+    .swipe-badge.pass {
+      left: 20px;
+      background: rgba(245, 158, 11, 0.22);
+      border: 1.5px solid var(--warm);
+      color: #fde68a;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .deck-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: rgba(232, 93, 138, 0.18);
+      border: 1px solid rgba(232, 93, 138, 0.4);
+      color: #fbcfe8;
+    }
+    .turn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: rgba(155, 107, 255, 0.2);
+      border: 1px solid rgba(155, 107, 255, 0.45);
+      color: #e9d5ff;
+      cursor: pointer;
+    }
+    .turn-pill:active { transform: scale(0.96); }
+
+    .card-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+      padding: 8px 0;
+    }
+    .prompt-text {
+      font-size: clamp(1.3rem, 3.2vw, 1.75rem);
+      line-height: 1.38;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin: 0;
+    }
+    .prompt-tip {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+    .vibe-tag {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: inline-flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* Timer bar */
+    .timer-box {
+      background: rgba(0, 0, 0, 0.26);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .timer-display {
+      font-variant-numeric: tabular-nums;
+      font-size: 1.25rem;
+      font-weight: 800;
+      min-width: 68px;
+    }
+    .timer-presets {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .card-controls {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 10px;
+    }
+    .swipe-hint {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+      opacity: 0.8;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(8, 5, 12, 0.78);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .modal h2 { margin: 0 0 8px; font-size: 1.25rem; }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .sync-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .sync-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.98rem;
+    }
+    .room-code-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      color: #a7f3d0;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: 0.12em;
+    }
+    .breath-circle {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      margin: 22px auto;
+      background: radial-gradient(circle, rgba(232, 93, 138, 0.55), rgba(155, 107, 255, 0.15));
+      border: 2px solid rgba(232, 93, 138, 0.6);
+      animation: breathe 8s ease-in-out infinite;
+    }
+    @keyframes breathe {
+      0%, 100% { transform: scale(0.85); opacity: 0.75; }
+      50% { transform: scale(1.18); opacity: 1; }
+    }
+
+    /* Update Toast */
+    .update-toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 60;
+      background: #251a36;
+      border: 1px solid rgba(232, 93, 138, 0.55);
+      border-radius: 999px;
+      padding: 10px 14px 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      font-size: 0.88rem;
+      max-width: calc(100% - 28px);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ONBOARDING / PIN GATE -->
+  <div id="onboardingView" class="onboard-wrap">
+    <div class="onboard-card">
+      <div class="brand-mark">
+        <span class="brand-heart">♥</span>
+        <span>Together</span>
+      </div>
+      <p class="subtitle">
+        A private, consent-first intimacy &amp; connection card game for two. Play side-by-side on one screen or sync live across two phones.
+      </p>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="partnerAInput">Partner 1 Name</label>
+          <input id="partnerAInput" class="input" type="text" placeholder="Partner 1" maxlength="24" />
+        </div>
+        <div class="field">
+          <label for="partnerBInput">Partner 2 Name</label>
+          <input id="partnerBInput" class="input" type="text" placeholder="Partner 2" maxlength="24" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="pinInput">Couple PIN (4 digits — keeps your session private)</label>
+        <input id="pinInput" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="e.g. 1234" />
+      </div>
+
+      <div class="consent-box">
+        <label class="check-row">
+          <input id="ageCheck" type="checkbox" />
+          <span>We confirm both players are <strong>18+</strong>.</span>
+        </label>
+        <label class="check-row">
+          <input id="consentCheck" type="checkbox" />
+          <span>We agree to <strong>zero-pressure Pass &amp; Pause</strong>—either partner can skip or pause any card at any time, no questions asked.</span>
+        </label>
+      </div>
+
+      <button id="enterAppBtn" class="btn btn-primary" style="width: 100%;">Start Playing Together</button>
+      <div id="onboardError" class="error-msg"></div>
+    </div>
+  </div>
+
+  <!-- MAIN GAME SHELL -->
+  <div id="appView" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand-heart" style="width:28px;height:28px;font-size:0.9rem;">♥</span>
+        <span id="coupleTitle">Together</span>
+        <span id="liveRoomBadge" class="live-badge hidden">● Live: ------</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="pauseBtn" class="btn btn-warm btn-sm">Pause</button>
+        <button id="aftercareBtn" class="btn btn-safe btn-sm">Aftercare</button>
+        <button id="addCardBtn" class="btn btn-sm">+ Card</button>
+        <button id="syncBtn" class="btn btn-sm">Live Sync</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- SIDEBAR CONTROLS -->
+      <aside class="panel">
+        <div>
+          <p class="panel-title">Decks</p>
+          <div id="deckChips" class="chip-wrap" style="margin-top:8px;"></div>
+        </div>
+
+        <div>
+          <p class="panel-title">Vibe Filter</p>
+          <div id="vibeChips" class="chip-wrap" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <strong>Balanced Flow</strong>
+            <small>Alternates heavy/intense cards with warm breathers</small>
+          </div>
+          <input id="balancedToggle" class="switch" type="checkbox" checked />
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <strong>High-Heat Desire Deck</strong>
+            <small>Include spicy 18+ Desire prompts</small>
+          </div>
+          <input id="desireToggle" class="switch" type="checkbox" checked />
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="shuffleBtn" class="btn btn-sm" style="flex:1;">Shuffle Deck</button>
+          <button id="lockBtn" class="btn btn-sm">Lock</button>
+        </div>
+      </aside>
+
+      <!-- CARD STAGE -->
+      <section class="stage-col">
+        <div class="stage-meta">
+          <span id="deckCounter">Card 1 of 1</span>
+          <span id="sessionStats">Played: 0 • Passed: 0</span>
+        </div>
+
+        <div id="cardStage" class="card-stage">
+          <article id="playCard" class="play-card">
+            <span id="badgeNext" class="swipe-badge next">Next →</span>
+            <span id="badgePass" class="swipe-badge pass">← Pass</span>
+
+            <div class="card-head">
+              <span id="cardDeckLabel" class="deck-pill">Connection</span>
+              <button id="turnSpinnerBtn" class="turn-pill" title="Tap to re-spin who goes first">
+                🎲 <span id="turnPartnerName">Partner 1</span> leads
+              </button>
+            </div>
+
+            <div class="card-body">
+              <p id="cardPrompt" class="prompt-text">Loading card...</p>
+              <p id="cardTip" class="prompt-tip"></p>
+              <div id="cardMeta" class="vibe-tag"></div>
+            </div>
+
+            <div class="timer-box">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span id="timerDisplay" class="timer-display">01:00</span>
+                <button id="timerToggleBtn" class="btn btn-sm btn-primary">Start</button>
+                <button id="timerResetBtn" class="btn btn-sm">Reset</button>
+              </div>
+              <div class="timer-presets">
+                <button class="btn btn-sm" data-sec="30">30s</button>
+                <button class="btn btn-sm" data-sec="60">1m</button>
+                <button class="btn btn-sm" data-sec="120">2m</button>
+                <button class="btn btn-sm" data-sec="180">3m</button>
+                <button class="btn btn-sm" data-sec="300">5m</button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="card-controls">
+          <button id="passCardBtn" class="btn btn-warm">Pass (No Pressure)</button>
+          <button id="nextCardBtn" class="btn btn-primary">Next Card →</button>
+        </div>
+        <div class="swipe-hint">Tip: Swipe left for Next Card • Swipe right to Pass • Tap 🎲 to re-spin who leads</div>
+      </section>
+    </main>
+  </div>
+
+  <!-- PAUSE MODAL -->
+  <div id="pauseModal" class="modal-backdrop hidden">
+    <div class="modal" style="text-align:center;">
+      <h2>Take a Breather</h2>
+      <p class="subtitle">No rush. Breathe together for a few cycles, grab water, or check in on how you both feel.</p>
+      <div class="breath-circle"></div>
+      <p style="color:var(--muted);font-size:0.9rem;">Inhale slowly for 4 seconds… exhale for 4 seconds.</p>
+      <div class="modal-actions" style="justify-content:center;">
+        <button id="resumeBtn" class="btn btn-primary">We're Ready to Resume</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AFTERCARE MODAL -->
+  <div id="aftercareModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h2>Aftercare &amp; Wrap-Up</h2>
+      <p class="subtitle">Before closing out tonight, take two minutes to land softly together:</p>
+      <div class="consent-box">
+        <label class="check-row"><input type="checkbox" /> <span>Share one moment from tonight that made you feel closer.</span></label>
+        <label class="check-row"><input type="checkbox" /> <span>Check in: does either of you need a hug, water, quiet, or reassurance right now?</span></label>
+        <label class="check-row"><input type="checkbox" /> <span>Anything sensitive we opened up tonight that we want to revisit gently later?</span></label>
+      </div>
+      <div class="modal-actions">
+        <button id="closeAftercareBtn" class="btn btn-primary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM CARD MODAL -->
+  <div id="customCardModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h2>Add a Custom Card</h2>
+      <div class="field">
+        <label for="customDeckSelect">Deck</label>
+        <select id="customDeckSelect" class="input">
+          <option value="Connection">Connection</option>
+          <option value="Conversation">Conversation</option>
+          <option value="Intimacy">Intimacy</option>
+          <option value="Desire">Desire</option>
+          <option value="Past Experiences">Past Experiences</option>
+          <option value="Trauma & Healing">Trauma &amp; Healing</option>
+          <option value="Vibe & Ritual">Vibe &amp; Ritual</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="customVibeSelect">Vibe</label>
+        <select id="customVibeSelect" class="input">
+          <option value="warm">Warm</option>
+          <option value="playful">Playful</option>
+          <option value="deep">Deep</option>
+          <option value="spicy">Spicy</option>
+          <option value="heavy">Heavy</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="customPromptInput">Prompt</label>
+        <textarea id="customPromptInput" class="input" rows="3" placeholder="Write your question or prompt..."></textarea>
+      </div>
+      <div class="field">
+        <label for="customTipInput">Optional Tip / Note</label>
+        <input id="customTipInput" class="input" type="text" placeholder="e.g. Maintain eye contact for 30 seconds" />
+      </div>
+      <div class="modal-actions">
+        <button id="cancelCustomBtn" class="btn">Cancel</button>
+        <button id="saveCustomBtn" class="btn btn-primary">Save Card</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE ROOM & OFFLINE SYNC MODAL -->
+  <div id="syncModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h2>Two-Device Sync</h2>
+
+      <div class="sync-card">
+        <h3>Live Two-Phone Room (Supabase)</h3>
+        <p class="subtitle" style="margin-bottom:12px;">Create a 6-character room code on one phone and enter it on the other so every card flip syncs live.</p>
+
+        <div id="activeRoomBox" class="hidden" style="margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="roomCodeDisplay" class="room-code-pill">------</span>
+            <button id="copyRoomCodeBtn" class="btn btn-sm">Copy Code</button>
+            <button id="leaveRoomBtn" class="btn btn-warm btn-sm">Leave</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <button id="createRoomBtn" class="btn btn-primary btn-sm">Create Live Room</button>
+        </div>
+
+        <div style="display:flex;gap:8px;">
+          <input id="joinRoomInput" class="input" type="text" maxlength="6" placeholder="Enter 6-char room code" style="text-transform:uppercase;" />
+          <button id="joinRoomBtn" class="btn btn-safe btn-sm" style="white-space:nowrap;">Join Room</button>
+        </div>
+        <div id="liveSyncStatus" class="error-msg" style="color:var(--safe);"></div>
+      </div>
+
+      <div class="sync-card" style="margin-bottom:0;">
+        <h3>Offline Copy-Paste Backup</h3>
+        <p class="subtitle" style="margin-bottom:10px;">Transfer custom cards and progress manually without internet.</p>
+        <div class="field">
+          <textarea id="syncExportText" class="input" rows="2" readonly></textarea>
+        </div>
+        <button id="copySyncBtn" class="btn btn-sm" style="margin-bottom:10px;">Copy Backup Code</button>
+        <div class="field" style="margin-bottom:6px;">
+          <textarea id="syncImportText" class="input" rows="2" placeholder="Paste backup code here..."></textarea>
+        </div>
+        <button id="importSyncBtn" class="btn btn-sm">Import Backup</button>
+        <div id="syncStatus" class="error-msg" style="color:var(--safe);"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="closeSyncBtn" class="btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE UPDATE TOAST -->
+  <div id="updateToast" class="update-toast hidden">
+    <span>✨ New cards &amp; updates ready</span>
+    <button id="applyUpdateBtn" class="btn btn-primary btn-sm">Refresh</button>
+  </div>
+
+  <script>
+    const APP_VERSION = "1.2.0";
+    const STORAGE_KEY = "together_couples_state_v1";
+
+    // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
+    const SUPABASE_URL = "https://fxgzyqcpjzznyhfumzaa.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_vhSLNdUB-iz6riYCdY5eqg_Oppevp56";
+
+    const isSupabaseConfigured =
+      typeof SUPABASE_URL === "string" &&
+      SUPABASE_URL.startsWith("https://") &&
+      !SUPABASE_URL.includes("YOUR_SUPABASE_URL") &&
+      typeof SUPABASE_ANON_KEY === "string" &&
+      SUPABASE_ANON_KEY.length > 20 &&
+      !SUPABASE_ANON_KEY.includes("PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE");
+
+    const sb = isSupabaseConfigured && window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    let activeRoomCode = null;
+    let roomChannel = null;
+    let applyingRemote = false;
+
+    const DECKS = [
+      "Connection",
+      "Conversation",
+      "Intimacy",
+      "Desire",
+      "Past Experiences",
+      "Trauma & Healing",
+      "Vibe & Ritual"
+    ];
+
+    const VIBES = ["all", "playful", "warm", "deep", "spicy", "heavy"];
+
+    const BASE_CARDS = [
+      // Connection
+      { id: "c1", deck: "Connection", vibe: "warm", prompt: "What is one small thing I did recently that made you feel genuinely cared for?", tip: "Be specific about the moment." },
+      { id: "c2", deck: "Connection", vibe: "warm", prompt: "When do you feel most emotionally safe with me?", tip: "Listen without interrupting." },
+      { id: "c3", deck: "Connection", vibe: "deep", prompt: "What is a quiet way you show love that you hope I always notice?", tip: "" },
+      { id: "c4", deck: "Connection", vibe: "playful", prompt: "If we could relive one ordinary day together from our past, which day would you pick?", tip: "" },
+      { id: "c5", deck: "Connection", vibe: "warm", prompt: "What part of our relationship feels strongest right now?", tip: "" },
+      { id: "c6", deck: "Connection", vibe: "deep", prompt: "Where in your life right now could you use me in your corner a little more?", tip: "Ask how they want support: listening, advice, or action." },
+      { id: "c7", deck: "Connection", vibe: "warm", prompt: "Look at each other without speaking for 60 seconds, then share one word for what you felt.", tip: "Use the 1m timer below." },
+      { id: "c8", deck: "Connection", vibe: "playful", prompt: "What inside joke or habit of ours would make zero sense to anyone else?", tip: "" },
+      { id: "c9", deck: "Connection", vibe: "deep", prompt: "What is one promise to each other you want us to protect this year?", tip: "" },
+      { id: "c10", deck: "Connection", vibe: "warm", prompt: "Tell me three things you admire about who I am becoming.", tip: "" },
+
+      // Conversation
+      { id: "cv1", deck: "Conversation", vibe: "playful", prompt: "If we had 48 hours anywhere in the world with zero responsibilities, where are we going first?", tip: "" },
+      { id: "cv2", deck: "Conversation", vibe: "deep", prompt: "What is something you used to believe about love that our relationship changed?", tip: "" },
+      { id: "cv3", deck: "Conversation", vibe: "warm", prompt: "What does a truly great weekend together look like from Friday night to Sunday night?", tip: "" },
+      { id: "cv4", deck: "Conversation", vibe: "playful", prompt: "Which one of us is more likely to survive a zombie apocalypse, and what is the other person's job?", tip: "" },
+      { id: "cv5", deck: "Conversation", vibe: "deep", prompt: "What is a dream or goal you have been hesitant to say out loud lately?", tip: "" },
+      { id: "cv6", deck: "Conversation", vibe: "warm", prompt: "What song instantly reminds you of us or a season we went through together?", tip: "" },
+      { id: "cv7", deck: "Conversation", vibe: "deep", prompt: "How has your definition of success or happiness shifted over the last five years?", tip: "" },
+      { id: "cv8", deck: "Conversation", vibe: "playful", prompt: "If we opened a small business together tomorrow, what would it be and who is in charge of what?", tip: "" },
+      { id: "cv9", deck: "Conversation", vibe: "warm", prompt: "What is one routine we have right now that you never want us to lose?", tip: "" },
+      { id: "cv10", deck: "Conversation", vibe: "deep", prompt: "What is something you are still learning about yourself?", tip: "" },
+
+      // Intimacy
+      { id: "i1", deck: "Intimacy", vibe: "warm", prompt: "Where do you love being touched when we are just winding down—not rushing anywhere?", tip: "Show, don't just tell, if you want." },
+      { id: "i2", deck: "Intimacy", vibe: "deep", prompt: "What helps you shift out of stress-mode and into feeling present with me?", tip: "" },
+      { id: "i3", deck: "Intimacy", vibe: "warm", prompt: "Hold each other's hands and take five slow breaths synced together.", tip: "Set the 1m timer and close your eyes." },
+      { id: "i4", deck: "Intimacy", vibe: "deep", prompt: "What makes you feel most desired—words, eye contact, touch, or initiative?", tip: "" },
+      { id: "i5", deck: "Intimacy", vibe: "warm", prompt: "Give your partner a slow 2-minute neck, shoulder, or hand massage with zero distractions.", tip: "Use the 2m timer." },
+      { id: "i6", deck: "Intimacy", vibe: "deep", prompt: "When have you felt the closest to me physically or emotionally in the past few months?", tip: "" },
+      { id: "i7", deck: "Intimacy", vibe: "warm", prompt: "Whisper something you genuinely love about your partner's body or presence.", tip: "" },
+      { id: "i8", deck: "Intimacy", vibe: "deep", prompt: "Is there a way you'd like me to initiate closeness that would feel extra inviting to you?", tip: "" },
+      { id: "i9", deck: "Intimacy", vibe: "warm", prompt: "Share a slow, unhurried kiss for 30 seconds without pulling away early.", tip: "Use the 30s timer." },
+      { id: "i10", deck: "Intimacy", vibe: "deep", prompt: "What makes intimacy feel effortless between us—and what usually gets in the way?", tip: "" },
+
+      // Desire (18+ Toggleable)
+      { id: "d1", deck: "Desire", vibe: "spicy", prompt: "Describe a favorite memory of us in bed—and one detail from it you still think about.", tip: "Keep it honest and playful." },
+      { id: "d2", deck: "Desire", vibe: "spicy", prompt: "What is something you've wanted to try together that we haven't done yet?", tip: "Zero judgment—just curiosity." },
+      { id: "d3", deck: "Desire", vibe: "spicy", prompt: "Kiss your partner anywhere except the lips for 60 seconds while they keep their eyes closed.", tip: "Use the 1m timer." },
+      { id: "d4", deck: "Desire", vibe: "spicy", prompt: "What pace turns you on the most right now: slow teasing buildup or intense and direct?", tip: "" },
+      { id: "d5", deck: "Desire", vibe: "spicy", prompt: "Tell me one phrase or tone of voice from me that instantly flips a switch for you.", tip: "" },
+      { id: "d6", deck: "Desire", vibe: "spicy", prompt: "Guide my hands exactly where and how you want to be touched for the next 2 minutes.", tip: "Use the 2m timer." },
+      { id: "d7", deck: "Desire", vibe: "spicy", prompt: "What is an unexpected time or place you'd love for me to pull you in?", tip: "" },
+      { id: "d8", deck: "Desire", vibe: "spicy", prompt: "Rate your ideal level of teasing tonight from 1 to 10—and tell me what earns a 10.", tip: "" },
+      { id: "d9", deck: "Desire", vibe: "spicy", prompt: "Spend 60 seconds tracing your partner's jawline, neck, and collarbone with your fingertips.", tip: "Use the 1m timer." },
+      { id: "d10", deck: "Desire", vibe: "spicy", prompt: "If tonight had no clock and no interruptions, how would you want it to unfold?", tip: "" },
+
+      // Past Experiences
+      { id: "p1", deck: "Past Experiences", vibe: "deep", prompt: "What is a hard chapter we survived together that quietly made us stronger?", tip: "" },
+      { id: "p2", deck: "Past Experiences", vibe: "warm", prompt: "What was your very first real impression of me—and when did you know I was different?", tip: "" },
+      { id: "p3", deck: "Past Experiences", vibe: "heavy", prompt: "Is there a misunderstanding from our past that you're glad we outgrew?", tip: "Focus on growth, not blame." },
+      { id: "p4", deck: "Past Experiences", vibe: "deep", prompt: "What lesson from your childhood or family shaped how you handle conflict today?", tip: "" },
+      { id: "p5", deck: "Past Experiences", vibe: "warm", prompt: "What is a proud moment of mine that you loved watching me experience?", tip: "" },
+      { id: "p6", deck: "Past Experiences", vibe: "heavy", prompt: "When in the past did you feel unseen, and how do we do it better now?", tip: "Remember: Pass is always okay." },
+      { id: "p7", deck: "Past Experiences", vibe: "deep", prompt: "What version of yourself from five years ago would be amazed by your life today?", tip: "" },
+      { id: "p8", deck: "Past Experiences", vibe: "warm", prompt: "What is a trip, date, or random night we had that still makes you smile?", tip: "" },
+
+      // Trauma & Healing
+      { id: "t1", deck: "Trauma & Healing", vibe: "heavy", prompt: "When you get triggered or overwhelmed, what is the quickest way I can help you feel grounded?", tip: "Take your time—Pause is right in the top bar." },
+      { id: "t2", deck: "Trauma & Healing", vibe: "heavy", prompt: "What is one fear you carry that has nothing to do with me, but sometimes shows up between us?", tip: "" },
+      { id: "t3", deck: "Trauma & Healing", vibe: "deep", prompt: "What kind of reassurance actually lands for you when your mind is spiraling?", tip: "" },
+      { id: "t4", deck: "Trauma & Healing", vibe: "heavy", prompt: "Is there a boundary you've gotten better at setting—or one you want us to respect even more?", tip: "" },
+      { id: "t5", deck: "Trauma & Healing", vibe: "deep", prompt: "How can we tell the difference between 'I need space' and 'I'm pulling away'?", tip: "" },
+      { id: "t6", deck: "Trauma & Healing", vibe: "warm", prompt: "What is one way you have healed or softened since we met?", tip: "" },
+      { id: "t7", deck: "Trauma & Healing", vibe: "heavy", prompt: "When an argument starts to heat up, what signal can either of us use to call a 10-minute reset?", tip: "" },
+      { id: "t8", deck: "Trauma & Healing", vibe: "deep", prompt: "What do you want me to remember about you on your hardest days?", tip: "" },
+
+      // Vibe & Ritual
+      { id: "v1", deck: "Vibe & Ritual", vibe: "playful", prompt: "Pick one song right now, put it on, and slow-dance in the room for two minutes.", tip: "Use the 2m timer." },
+      { id: "v2", deck: "Vibe & Ritual", vibe: "warm", prompt: "Put both phones face down out of reach. Share three gratitudes from this week.", tip: "" },
+      { id: "v3", deck: "Vibe & Ritual", vibe: "playful", prompt: "Do a 60-second rapid-fire round: trade compliments back and forth without repeating one.", tip: "Use the 1m timer." },
+      { id: "v4", deck: "Vibe & Ritual", vibe: "warm", prompt: "Sit back-to-back for 60 seconds and just feel each other's breathing before turning around for a hug.", tip: "Use the 1m timer." },
+      { id: "v5", deck: "Vibe & Ritual", vibe: "playful", prompt: "Plan one low-cost, high-vibe date night we can actually put on the calendar this month.", tip: "" },
+      { id: "v6", deck: "Vibe & Ritual", vibe: "warm", prompt: "Pour a drink or glass of water for each other and make a toast to one thing you're excited for next.", tip: "" },
+      { id: "v7", deck: "Vibe & Ritual", vibe: "playful", prompt: "Each of you names one tiny habit we can start tomorrow that takes under 2 minutes.", tip: "" },
+      { id: "v8", deck: "Vibe & Ritual", vibe: "warm", prompt: "End this round with a full 30-second hug—don't let go until the timer buzzes.", tip: "Use the 30s timer." }
+    ];
+
+    const DEFAULT_STATE = {
+      partnerA: "Partner 1",
+      partnerB: "Partner 2",
+      pin: "",
+      unlocked: false,
+      activeDecks: [...DECKS],
+      vibeFilter: "all",
+      balancedFlow: true,
+      includeDesire: true,
+      customCards: [],
+      playedCount: 0,
+      passedCount: 0,
+      currentLead: "A"
+    };
+
+    let state = loadState();
+    let deckQueue = [];
+    let currentIndex = 0;
+
+    // Timer state
+    let timerSeconds = 60;
+    let timerRemaining = 60;
+    let timerInterval = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_STATE };
+        const parsed = JSON.parse(raw);
+        return {
+          ...DEFAULT_STATE,
+          ...parsed,
+          activeDecks: Array.isArray(parsed.activeDecks) && parsed.activeDecks.length ? parsed.activeDecks : [...DECKS],
+          customCards: Array.isArray(parsed.customCards) ? parsed.customCards : []
+        };
+      } catch (e) {
+        return { ...DEFAULT_STATE };
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("Could not save state:", e);
+      }
+    }
+
+    function allCards() {
+      return [...BASE_CARDS, ...state.customCards];
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function buildDeckQueue() {
+      const filtered = allCards().filter((card) => {
+        if (!state.includeDesire && card.deck === "Desire") return false;
+        if (!state.activeDecks.includes(card.deck)) return false;
+        if (state.vibeFilter !== "all" && card.vibe !== state.vibeFilter) return false;
+        return true;
+      });
+
+      if (!filtered.length) {
+        deckQueue = [];
+        currentIndex = 0;
+        return;
+      }
+
+      if (state.balancedFlow) {
+        const intense = shuffleArray(filtered.filter((c) => c.vibe === "heavy" || c.vibe === "spicy" || c.vibe === "deep"));
+        const light = shuffleArray(filtered.filter((c) => c.vibe === "warm" || c.vibe === "playful"));
+        const mixed = [];
+        while (intense.length || light.length) {
+          if (light.length) mixed.push(light.shift());
+          if (intense.length) mixed.push(intense.shift());
+        }
+        deckQueue = mixed;
+      } else {
+        deckQueue = shuffleArray(filtered);
+      }
+      currentIndex = 0;
+    }
+
+    function updateTurnDisplay() {
+      document.getElementById("turnPartnerName").textContent =
+        state.currentLead === "A" ? state.partnerA : state.partnerB;
+    }
+
+    function spinTurn(random = true) {
+      if (random) {
+        state.currentLead = Math.random() < 0.5 ? "A" : "B";
+      } else {
+        state.currentLead = state.currentLead === "A" ? "B" : "A";
+      }
+      updateTurnDisplay();
+      if (!random) pushRoomState();
+    }
+
+    function renderCard(autoSpin = true) {
+      const promptEl = document.getElementById("cardPrompt");
+      const tipEl = document.getElementById("cardTip");
+      const deckEl = document.getElementById("cardDeckLabel");
+      const metaEl = document.getElementById("cardMeta");
+      const counterEl = document.getElementById("deckCounter");
+      const statsEl = document.getElementById("sessionStats");
+
+      statsEl.textContent = `Played: ${state.playedCount} • Passed: ${state.passedCount}`;
+
+      if (!deckQueue.length) {
+        deckEl.textContent = "No Cards";
+        promptEl.textContent = "No cards match your current deck and vibe filters.";
+        tipEl.textContent = "Turn on more decks or switch Vibe Filter back to All.";
+        metaEl.textContent = "";
+        counterEl.textContent = "0 cards";
+        return;
+      }
+
+      const card = deckQueue[currentIndex];
+      deckEl.textContent = card.deck;
+      promptEl.textContent = card.prompt;
+      tipEl.textContent = card.tip || "";
+      metaEl.textContent = `Vibe: ${card.vibe.charAt(0).toUpperCase() + card.vibe.slice(1)}`;
+      counterEl.textContent = `Card ${currentIndex + 1} of ${deckQueue.length}`;
+
+      if (autoSpin) {
+        spinTurn(true);
+      } else {
+        updateTurnDisplay();
+      }
+    }
+
+    function advanceCard(isPass = false) {
+      if (!deckQueue.length) return;
+      if (isPass) state.passedCount += 1;
+      else state.playedCount += 1;
+      saveState();
+
+      currentIndex += 1;
+      if (currentIndex >= deckQueue.length) {
+        buildDeckQueue();
+      }
+      renderCard(true);
+      pushRoomState();
+    }
+
+    function renderFilters() {
+      const deckWrap = document.getElementById("deckChips");
+      deckWrap.innerHTML = "";
+      DECKS.forEach((deck) => {
+        if (deck === "Desire" && !state.includeDesire) return;
+        const btn = document.createElement("button");
+        btn.className = "chip" + (state.activeDecks.includes(deck) ? " active" : "");
+        btn.textContent = deck;
+        btn.addEventListener("click", () => {
+          if (state.activeDecks.includes(deck)) {
+            if (state.activeDecks.length > 1) {
+              state.activeDecks = state.activeDecks.filter((d) => d !== deck);
+            }
+          } else {
+            state.activeDecks.push(deck);
+          }
+          saveState();
+          renderFilters();
+          buildDeckQueue();
+          renderCard(true);
+          pushRoomState();
+        });
+        deckWrap.appendChild(btn);
+      });
+
+      const vibeWrap = document.getElementById("vibeChips");
+      vibeWrap.innerHTML = "";
+      VIBES.forEach((vibe) => {
+        const btn = document.createElement("button");
+        btn.className = "chip" + (state.vibeFilter === vibe ? " active" : "");
+        btn.textContent = vibe.charAt(0).toUpperCase() + vibe.slice(1);
+        btn.addEventListener("click", () => {
+          state.vibeFilter = vibe;
+          saveState();
+          renderFilters();
+          buildDeckQueue();
+          renderCard(true);
+          pushRoomState();
+        });
+        vibeWrap.appendChild(btn);
+      });
+
+      document.getElementById("balancedToggle").checked = !!state.balancedFlow;
+      document.getElementById("desireToggle").checked = !!state.includeDesire;
+      document.getElementById("coupleTitle").textContent = `${state.partnerA} & ${state.partnerB}`;
+    }
+
+    // Supabase Live Room Sync
+    function generateRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function updateRoomBadgeUI() {
+      const topBadge = document.getElementById("liveRoomBadge");
+      const activeBox = document.getElementById("activeRoomBox");
+      const codeEl = document.getElementById("roomCodeDisplay");
+      if (activeRoomCode) {
+        topBadge.textContent = `● Live: ${activeRoomCode}`;
+        topBadge.classList.remove("hidden");
+        activeBox.classList.remove("hidden");
+        codeEl.textContent = activeRoomCode;
+      } else {
+        topBadge.classList.add("hidden");
+        activeBox.classList.add("hidden");
+      }
+    }
+
+    function getSharedPayload() {
+      return {
+        partnerA: state.partnerA,
+        partnerB: state.partnerB,
+        activeDecks: state.activeDecks,
+        vibeFilter: state.vibeFilter,
+        balancedFlow: state.balancedFlow,
+        includeDesire: state.includeDesire,
+        playedCount: state.playedCount,
+        passedCount: state.passedCount,
+        currentLead: state.currentLead,
+        currentCard: deckQueue[currentIndex] || null
+      };
+    }
+
+    async function pushRoomState() {
+      if (!sb || !activeRoomCode || applyingRemote) return;
+      try {
+        await sb.from("rooms").upsert({
+          code: activeRoomCode,
+          state: getSharedPayload(),
+          updated_at: new Date().toISOString()
+        });
+      } catch (e) {
+        console.warn("Live push failed:", e);
+      }
+    }
+
+    function applyRemoteState(remote) {
+      if (!remote) return;
+      applyingRemote = true;
+      state.partnerA = remote.partnerA || state.partnerA;
+      state.partnerB = remote.partnerB || state.partnerB;
+      if (Array.isArray(remote.activeDecks) && remote.activeDecks.length) {
+        state.activeDecks = remote.activeDecks;
+      }
+      if (remote.vibeFilter) state.vibeFilter = remote.vibeFilter;
+      if (typeof remote.balancedFlow === "boolean") state.balancedFlow = remote.balancedFlow;
+      if (typeof remote.includeDesire === "boolean") state.includeDesire = remote.includeDesire;
+      if (typeof remote.playedCount === "number") state.playedCount = remote.playedCount;
+      if (typeof remote.passedCount === "number") state.passedCount = remote.passedCount;
+      if (remote.currentLead) state.currentLead = remote.currentLead;
+
+      saveState();
+      renderFilters();
+      buildDeckQueue();
+
+      if (remote.currentCard && remote.currentCard.id) {
+        let idx = deckQueue.findIndex((c) => c.id === remote.currentCard.id);
+        if (idx === -1) {
+          deckQueue.unshift(remote.currentCard);
+          idx = 0;
+        }
+        currentIndex = idx;
+      }
+
+      renderCard(false);
+      applyingRemote = false;
+    }
+
+    function subscribeToRoom(code) {
+      if (!sb) return;
+      if (roomChannel) sb.removeChannel(roomChannel);
+      activeRoomCode = code.toUpperCase().trim();
+      updateRoomBadgeUI();
+
+      roomChannel = sb
+        .channel(`room-${activeRoomCode}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "rooms",
+            filter: `code=eq.${activeRoomCode}`
+          },
+          (payload) => {
+            if (payload.new && payload.new.state) {
+              applyRemoteState(payload.new.state);
+            }
+          }
+        )
+        .subscribe();
+    }
+
+    async function createLiveRoom() {
+      const statusEl = document.getElementById("liveSyncStatus");
+      if (!sb) {
+        statusEl.style.color = "var(--danger)";
+        statusEl.textContent = "Add your Supabase Publishable Key in index.html to enable live rooms.";
+        return;
+      }
+      statusEl.style.color = "var(--muted)";
+      statusEl.textContent = "Creating room...";
+      const code = generateRoomCode();
+      activeRoomCode = code;
+      const { error } = await sb.from("rooms").upsert({
+        code,
+        state: getSharedPayload(),
+        updated_at: new Date().toISOString()
+      });
+      if (error) {
+        activeRoomCode = null;
+        statusEl.style.color = "var(--danger)";
+        statusEl.textContent = "Could not create room: " + error.message;
+        return;
+      }
+      subscribeToRoom(code);
+      statusEl.style.color = "var(--safe)";
+      statusEl.textContent = `Room ${code} live! Share this code with your partner.`;
+    }
+
+    async function joinLiveRoom(rawCode) {
+      const statusEl = document.getElementById("liveSyncStatus");
+      if (!sb) {
+        statusEl.style.color = "var(--danger)";
+        statusEl.textContent = "Add your Supabase Publishable Key in index.html to enable live rooms.";
+        return;
+      }
+      const cleanCode = rawCode.toUpperCase().trim();
+      if (cleanCode.length < 4) {
+        statusEl.style.color = "var(--danger)";
+        statusEl.textContent = "Enter a valid 6-character room code.";
+        return;
+      }
+      statusEl.style.color = "var(--muted)";
+      statusEl.textContent = "Joining room...";
+      const { data, error } = await sb
+        .from("rooms")
+        .select("state")
+        .eq("code", cleanCode)
+        .single();
+
+      if (error || !data) {
+        statusEl.style.color = "var(--danger)";
+        statusEl.textContent = "Room not found. Double-check the code.";
+        return;
+      }
+      applyRemoteState(data.state);
+      subscribeToRoom(cleanCode);
+      statusEl.style.color = "var(--safe)";
+      statusEl.textContent = `Connected to room ${cleanCode}!`;
+    }
+
+    function leaveLiveRoom() {
+      if (sb && roomChannel) sb.removeChannel(roomChannel);
+      roomChannel = null;
+      activeRoomCode = null;
+      updateRoomBadgeUI();
+      const statusEl = document.getElementById("liveSyncStatus");
+      statusEl.style.color = "var(--muted)";
+      statusEl.textContent = "Disconnected from live room.";
+    }
+
+    // Timer + gentle audio/haptic buzz
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function updateTimerUI() {
+      document.getElementById("timerDisplay").textContent = formatTime(timerRemaining);
+      document.getElementById("timerToggleBtn").textContent = timerInterval ? "Pause" : "Start";
+    }
+
+    function playBuzz() {
+      try {
+        if (navigator.vibrate) navigator.vibrate([180, 90, 180]);
+      } catch (_) {}
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(528, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.6);
+      } catch (_) {}
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      updateTimerUI();
+    }
+
+    function toggleTimer() {
+      if (timerInterval) {
+        stopTimer();
+        return;
+      }
+      if (timerRemaining <= 0) timerRemaining = timerSeconds;
+      timerInterval = setInterval(() => {
+        timerRemaining -= 1;
+        updateTimerUI();
+        if (timerRemaining <= 0) {
+          stopTimer();
+          playBuzz();
+        }
+      }, 1000);
+      updateTimerUI();
+    }
+
+    // Touch Swipe Gestures
+    function setupCardSwipeGestures() {
+      const cardEl = document.getElementById("playCard");
+      const badgeNext = document.getElementById("badgeNext");
+      const badgePass = document.getElementById("badgePass");
+      if (!cardEl) return;
+
+      let startX = 0;
+      let startY = 0;
+      let deltaX = 0;
+      let isHorizontal = null;
+      let tracking = false;
+
+      const resetCard = () => {
+        tracking = false;
+        isHorizontal = null;
+        deltaX = 0;
+        cardEl.classList.remove("dragging");
+        cardEl.style.transform = "";
+        cardEl.style.opacity = "";
+        if (badgeNext) badgeNext.style.opacity = "0";
+        if (badgePass) badgePass.style.opacity = "0";
+      };
+
+      cardEl.addEventListener("touchstart", (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        if (e.target.closest("button, input, select, textarea, a")) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        deltaX = 0;
+        isHorizontal = null;
+        tracking = true;
+      }, { passive: true });
+
+      cardEl.addEventListener("touchmove", (e) => {
+        if (!tracking || !e.touches || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+
+        if (isHorizontal === null) {
+          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+          isHorizontal = Math.abs(dx) > Math.abs(dy);
+          if (!isHorizontal) {
+            tracking = false;
+            return;
+          }
+          cardEl.classList.add("dragging");
+        }
+
+        deltaX = dx;
+        const rotate = Math.max(-12, Math.min(12, dx / 18));
+        cardEl.style.transform = `translateX(${dx}px) rotate(${rotate}deg)`;
+
+        const strength = Math.min(1, Math.abs(dx) / 95);
+        if (dx < 0) {
+          if (badgeNext) badgeNext.style.opacity = String(strength);
+          if (badgePass) badgePass.style.opacity = "0";
+        } else {
+          if (badgePass) badgePass.style.opacity = String(strength);
+          if (badgeNext) badgeNext.style.opacity = "0";
+        }
+      }, { passive: true });
+
+      cardEl.addEventListener("touchend", () => {
+        if (!tracking || !isHorizontal) {
+          resetCard();
+          return;
+        }
+        const threshold = 85;
+        if (deltaX <= -threshold) {
+          resetCard();
+          advanceCard(false);
+        } else if (deltaX >= threshold) {
+          resetCard();
+          advanceCard(true);
+        } else {
+          resetCard();
+        }
+      });
+
+      cardEl.addEventListener("touchcancel", resetCard);
+    }
+
+    // Dynamic PWA Manifest + Heart Icon
+    function setupPWA() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e85d8a"/><stop offset="100%" stop-color="#9b6bff"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="#0f0b14"/><path d="M256 410s-138-86-138-184c0-52 40-92 90-92 31 0 58 17 72 42 14-25 41-42 72-42 50 0 90 40 90 92 0 98-138 184-138 184z" fill="url(#g)"/></svg>`;
+        const iconDataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
+
+        const touchIcon = document.getElementById("apple-touch-icon-link");
+        if (touchIcon) touchIcon.href = iconDataUrl;
+
+        if (!document.getElementById("dynamic-pwa-manifest")) {
+          const baseHref = new URL("./", window.location.href).href;
+          const manifest = {
+            name: "Together — Couples Game",
+            short_name: "Together",
+            start_url: baseHref,
+            scope: baseHref,
+            display: "standalone",
+            background_color: "#0f0b14",
+            theme_color: "#0f0b14",
+            icons: [{ src: iconDataUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any" }]
+          };
+          const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+          const link = document.createElement("link");
+          link.id = "dynamic-pwa-manifest";
+          link.rel = "manifest";
+          link.href = URL.createObjectURL(blob);
+          document.head.appendChild(link);
+        }
+      } catch (e) {
+        console.warn("PWA setup skipped:", e);
+      }
+    }
+
+    // Safe Live-Update Checker (version.json)
+    function applyAppUpdate() {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("v", String(Date.now()));
+        window.location.replace(url.toString());
+      } catch (_) {
+        window.location.reload();
+      }
+    }
+
+    function startVersionCheck() {
+      try {
+        if (!/^https?:$/i.test(window.location.protocol)) return;
+        const check = async () => {
+          try {
+            const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data && data.version && data.version !== APP_VERSION) {
+              document.getElementById("updateToast").classList.remove("hidden");
+            }
+          } catch (_) {}
+        };
+        setTimeout(check, 5000);
+        setInterval(check, 15 * 60 * 1000);
+      } catch (_) {}
+    }
+
+    function openGame() {
+      document.getElementById("onboardingView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      renderFilters();
+      buildDeckQueue();
+      renderCard(true);
+      updateTimerUI();
+    }
+
+    function wireEvents() {
+      document.getElementById("partnerAInput").value = state.partnerA === "Partner 1" ? "" : state.partnerA;
+      document.getElementById("partnerBInput").value = state.partnerB === "Partner 2" ? "" : state.partnerB;
+
+      document.getElementById("enterAppBtn").addEventListener("click", () => {
+        const errEl = document.getElementById("onboardError");
+        const ageOk = document.getElementById("ageCheck").checked;
+        const consentOk = document.getElementById("consentCheck").checked;
+        const pinVal = document.getElementById("pinInput").value.trim();
+
+        if (!ageOk || !consentOk) {
+          errEl.textContent = "Please confirm both 18+ age and mutual consent rules first.";
+          return;
+        }
+        if (state.pin && pinVal !== state.pin) {
+          errEl.textContent = "Incorrect Couple PIN. Try again.";
+          return;
+        }
+        if (!state.pin && pinVal.length < 4) {
+          errEl.textContent = "Choose a 4-digit Couple PIN to keep your session private.";
+          return;
+        }
+
+        const pA = document.getElementById("partnerAInput").value.trim();
+        const pB = document.getElementById("partnerBInput").value.trim();
+        if (pA) state.partnerA = pA;
+        if (pB) state.partnerB = pB;
+        if (!state.pin) state.pin = pinVal;
+        state.unlocked = true;
+        errEl.textContent = "";
+        saveState();
+        openGame();
+      });
+
+      document.getElementById("lockBtn").addEventListener("click", () => {
+        state.unlocked = false;
+        saveState();
+        document.getElementById("pinInput").value = "";
+        document.getElementById("appView").classList.add("hidden");
+        document.getElementById("onboardingView").classList.remove("hidden");
+      });
+
+      document.getElementById("nextCardBtn").addEventListener("click", () => advanceCard(false));
+      document.getElementById("passCardBtn").addEventListener("click", () => advanceCard(true));
+      document.getElementById("turnSpinnerBtn").addEventListener("click", () => spinTurn(false));
+
+      document.getElementById("shuffleBtn").addEventListener("click", () => {
+        buildDeckQueue();
+        renderCard(true);
+        pushRoomState();
+      });
+
+      document.getElementById("balancedToggle").addEventListener("change", (e) => {
+        state.balancedFlow = e.target.checked;
+        saveState();
+        buildDeckQueue();
+        renderCard(true);
+        pushRoomState();
+      });
+
+      document.getElementById("desireToggle").addEventListener("change", (e) => {
+        state.includeDesire = e.target.checked;
+        saveState();
+        renderFilters();
+        buildDeckQueue();
+        renderCard(true);
+        pushRoomState();
+      });
+
+      // Timer buttons
+      document.getElementById("timerToggleBtn").addEventListener("click", toggleTimer);
+      document.getElementById("timerResetBtn").addEventListener("click", () => {
+        stopTimer();
+        timerRemaining = timerSeconds;
+        updateTimerUI();
+      });
+      document.querySelectorAll("[data-sec]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          stopTimer();
+          timerSeconds = Number(btn.dataset.sec) || 60;
+          timerRemaining = timerSeconds;
+          updateTimerUI();
+        });
+      });
+
+      // Pause & Aftercare Modals
+      document.getElementById("pauseBtn").addEventListener("click", () => {
+        stopTimer();
+        document.getElementById("pauseModal").classList.remove("hidden");
+      });
+      document.getElementById("resumeBtn").addEventListener("click", () => {
+        document.getElementById("pauseModal").classList.add("hidden");
+      });
+
+      document.getElementById("aftercareBtn").addEventListener("click", () => {
+        stopTimer();
+        document.getElementById("aftercareModal").classList.remove("hidden");
+      });
+      document.getElementById("closeAftercareBtn").addEventListener("click", () => {
+        document.getElementById("aftercareModal").classList.add("hidden");
+      });
+
+      // Custom Card Modal
+      document.getElementById("addCardBtn").addEventListener("click", () => {
+        document.getElementById("customCardModal").classList.remove("hidden");
+      });
+      document.getElementById("cancelCustomBtn").addEventListener("click", () => {
+        document.getElementById("customCardModal").classList.add("hidden");
+      });
+      document.getElementById("saveCustomBtn").addEventListener("click", () => {
+        const prompt = document.getElementById("customPromptInput").value.trim();
+        if (!prompt) return;
+        state.customCards.push({
+          id: "custom_" + Date.now(),
+          deck: document.getElementById("customDeckSelect").value,
+          vibe: document.getElementById("customVibeSelect").value,
+          prompt,
+          tip: document.getElementById("customTipInput").value.trim()
+        });
+        saveState();
+        document.getElementById("customPromptInput").value = "";
+        document.getElementById("customTipInput").value = "";
+        document.getElementById("customCardModal").classList.add("hidden");
+        buildDeckQueue();
+        renderCard(true);
+        pushRoomState();
+      });
+
+      // Sync Modal (Live Room + Offline Backup)
+      document.getElementById("syncBtn").addEventListener("click", () => {
+        const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+        document.getElementById("syncExportText").value = code;
+        document.getElementById("syncImportText").value = "";
+        document.getElementById("syncStatus").textContent = "";
+        document.getElementById("liveSyncStatus").textContent = "";
+        updateRoomBadgeUI();
+        document.getElementById("syncModal").classList.remove("hidden");
+      });
+      document.getElementById("closeSyncBtn").addEventListener("click", () => {
+        document.getElementById("syncModal").classList.add("hidden");
+      });
+      document.getElementById("createRoomBtn").addEventListener("click", createLiveRoom);
+      document.getElementById("joinRoomBtn").addEventListener("click", () => {
+        joinLiveRoom(document.getElementById("joinRoomInput").value);
+      });
+      document.getElementById("leaveRoomBtn").addEventListener("click", leaveLiveRoom);
+      document.getElementById("copyRoomCodeBtn").addEventListener("click", async () => {
+        if (!activeRoomCode) return;
+        try {
+          await navigator.clipboard.writeText(activeRoomCode);
+          document.getElementById("liveSyncStatus").textContent = "Room code copied!";
+        } catch (_) {}
+      });
+
+      document.getElementById("copySyncBtn").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(document.getElementById("syncExportText").value);
+          document.getElementById("syncStatus").textContent = "Copied! Paste this on your other device.";
+        } catch (_) {
+          document.getElementById("syncExportText").select();
+          document.getElementById("syncStatus").textContent = "Selected—press Copy.";
+        }
+      });
+      document.getElementById("importSyncBtn").addEventListener("click", () => {
+        const raw = document.getElementById("syncImportText").value.trim();
+        if (!raw) return;
+        try {
+          const decoded = JSON.parse(decodeURIComponent(escape(atob(raw))));
+          state = { ...DEFAULT_STATE, ...decoded, unlocked: true };
+          saveState();
+          renderFilters();
+          buildDeckQueue();
+          renderCard(true);
+          document.getElementById("syncStatus").textContent = "Synced successfully!";
+        } catch (_) {
+          document.getElementById("syncStatus").textContent = "Invalid backup code. Make sure you copied the whole thing.";
+        }
+      });
+
+      document.getElementById("applyUpdateBtn").addEventListener("click", applyAppUpdate);
+    }
+
+    // Safe Boot
+    try {
+      setupPWA();
+      wireEvents();
+      setupCardSwipeGestures();
+      startVersionCheck();
+      if (state.unlocked && state.pin) {
+        openGame();
+      }
+    } catch (e) {
+      console.error("Startup error:", e);
+    }
+  </script>
+</body>
+</html>
