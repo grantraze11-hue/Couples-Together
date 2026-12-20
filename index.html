@@ -760,7 +760,7 @@
 <button class="home-tile" id="tileDateNight"><span class="tile-ico">🌙</span>Date Night<small>Generate a plan</small></button>
       </div>
       
-      <button id="homeInviteBtn" class="btn btn-primary" style="width:100%;padding:16px;font-size:1.05rem;">💌 Invite Partner — One-Tap Join</button>
+      <button id="textInviteBtn" class="btn" style="width:100%;padding:15px;margin-top:10px;">📱 Text Invite to Partner's Number</button><button id="emailInviteBtn" class="btn" style="width:100%;padding:15px;margin-top:10px;">✉️ Email Invite to Partner</button><button id="homeInviteBtn" class="btn btn-primary" style="width:100%;padding:16px;font-size:1.05rem;">💌 Invite Partner — One-Tap Join</button>
     </section>
     <section id="usView">
       <div class="home-hero"><div style="font-size:2rem;">💞</div><h2 style="margin:6px 0;">Us</h2><p style="color:#8a7a96;">Your story, answers, prayers and favorites — in one place.</p></div>
@@ -1126,7 +1126,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "6.2.1";
+    const APP_VERSION = "6.3.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -3020,6 +3020,35 @@
         if(data&&data.state) applyRemoteState(data.state);
       }catch(_){}
     },5000);
+
+    // v6.3 text invite to partner's number
+    window.textInvitePartner=async function(){
+      let code=localStorage.getItem("together_couple")||activeRoomCode;
+      if(!code){ showPartnerNotification("Together 💌","Create your partner code first (Settings → Account & Link), then text the invite."); return; }
+      const saved=localStorage.getItem("together_partner_phone")||"";
+      const num=prompt("Partner's mobile number to text the invite to:",saved);
+      if(!num) return;
+      const digits=num.replace(/\D/g,""); if(digits.length<10){ showPartnerNotification("Together 💌","Enter a valid 10-digit number."); return; }
+      localStorage.setItem("together_partner_phone",digits);
+      const url=location.origin+location.pathname+"?room="+code;
+      const body=encodeURIComponent("Join me in Together ❤️ Tap this link, sign up, and enter my partner code "+code+" — we'll be in the same room and our questions will sync: "+url);
+      location.href="sms:"+digits+"?&body="+body;
+    };
+    document.addEventListener("click",e=>{ if(e.target&&e.target.id==="textInviteBtn") window.textInvitePartner(); });
+
+    window.emailInvitePartner=function(){
+      let code=localStorage.getItem("together_couple")||activeRoomCode;
+      if(!code){ showPartnerNotification("Together 💌","Create your partner code first (Settings → Account & Link), then email the invite."); return; }
+      const saved=localStorage.getItem("together_partner_email")||"";
+      const em=prompt("Partner's email to send the invite to:",saved);
+      if(!em||!em.includes("@")) return;
+      localStorage.setItem("together_partner_email",em.trim());
+      const url=location.origin+location.pathname+"?room="+code;
+      const subject=encodeURIComponent("Join me in Together ❤️");
+      const body=encodeURIComponent("Join me in Together ❤️\n\nTap this link, sign up, and enter my partner code "+code+" — we'll be in the same room and our questions will sync:\n"+url);
+      location.href="mailto:"+em.trim()+"?subject="+subject+"&body="+body;
+    };
+    document.addEventListener("click",e=>{ if(e.target&&e.target.id==="emailInviteBtn") window.emailInvitePartner(); });
     // Safe Boot
     try {
       setupPWA();
