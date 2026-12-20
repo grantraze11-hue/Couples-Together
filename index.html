@@ -1126,7 +1126,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "6.1.0";
+    const APP_VERSION = "6.2.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -1824,6 +1824,7 @@
         journal: state.journal,
         loveReport: state.loveReport || {},
         challengeDone: state.challengeDone || {},
+        couple: state.couple || undefined,
         chat: state.chat || [], letters: state.letters || [], memories: state.memories || [], specialDates: state.specialDates || {},
         answerReactions: state.answerReactions,
         playedCount: state.playedCount,
@@ -1987,7 +1988,7 @@
       enterLiveRoom(code, "Created");
     }
 
-    async function joinLiveRoom(rawCode) { ensureNotifications(); if(!window.__identityPicked){myIdentity='B';localStorage.setItem('together_me','B');}
+    async function joinLiveRoom(rawCode) { ensureNotifications(); if(!window.__identityPicked && !String(rawCode).toUpperCase().startsWith('LNK')){myIdentity='B';localStorage.setItem('together_me','B');}
       const statusEl = document.getElementById("liveSyncStatus");
       if (!sb) {
         statusEl.style.color = "var(--danger)";
@@ -2270,7 +2271,7 @@
       updateTimerUI();
       renderDaily(); renderFavorites(); renderStreak();
       const roomParam = new URLSearchParams(location.search).get('room') || sessionStorage.getItem('together_invite_room');
-      const savedRoom = roomParam || localStorage.getItem('together_room');
+      const savedRoom = roomParam || localStorage.getItem('together_couple') || localStorage.getItem('together_room');
       if (savedRoom && !activeRoomCode) {
         const inp=document.getElementById('joinRoomInput'); if(inp) inp.value=savedRoom.toUpperCase();
         joinLiveRoom(savedRoom);
@@ -2800,7 +2801,7 @@
         const payload={couple:{createdBy:authUser.id,a:{uid:authUser.id,email:authUser.email,name:state.partnerA},b:null,at:new Date().toISOString()}};
         try{ await sb.from("rooms").upsert({code,state:payload,updated_at:new Date().toISOString()});
           localStorage.setItem("together_couple",code); myIdentity="A"; localStorage.setItem("together_me","A");
-          refreshAccount(); showPartnerNotification("Together 💞","Couple link created: "+code+" — send it to "+partnerName()+".");
+          refreshAccount(); await joinLiveRoom(code); showPartnerNotification("Together 💞","Couple link created: "+code+" — send it to "+partnerName()+". You are now in your shared room — questions sync automatically.");
         }catch(e){ showPartnerNotification("Together","Could not create link: "+e.message); }
       });
       document.getElementById("joinCoupleBtn").addEventListener("click",async()=>{
@@ -2815,8 +2816,8 @@
           c.b={uid:authUser.id,email:authUser.email,name:state.partnerB};
           await sb.from("rooms").upsert({code,state:{couple:c},updated_at:new Date().toISOString()});
           localStorage.setItem("together_couple",code); myIdentity="B"; localStorage.setItem("together_me","B");
-          refreshAccount(); renderAnswers(); renderPresence();
-          showPartnerNotification("Together 💞","Linked! You and "+(c.a?c.a.name:"your partner")+" are now a connected couple.");
+          refreshAccount(); await joinLiveRoom(code); renderAnswers(); renderPresence();
+          showPartnerNotification("Together 💞","Linked! You and "+(c.a?c.a.name:"your partner")+" are now in your shared room — questions sync automatically.");
         }catch(e){ showPartnerNotification("Together","Link failed: "+e.message); }
       });
       if(sb && sb.auth) sb.auth.onAuthStateChange(()=>refreshAccount());
