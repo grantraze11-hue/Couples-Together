@@ -721,6 +721,17 @@
         <small style="color:var(--muted);">A guided 8-question flow to learn how to connect deeper — gratitude, highs &amp; lows, needs, forgiveness, prayer, and one goal for the week.</small>
         <button id="foundationBtn" class="btn" style="width:100%;padding:14px;">🪨 Solid Foundation Journey (Jesus)</button>
         <small style="color:var(--muted);">A guided 7-step journey to discover your love for each other built on Christ — the Rock, prayer, the Word, forgiveness, serving, covenant, and blessing.</small>
+        
+        <details style="color:var(--muted);font-size:.93rem;line-height:1.55;">
+          <summary style="cursor:pointer;color:var(--text);font-weight:600;">💝 What are the 5 Love Languages?</summary>
+          <p style="margin-top:8px;">Everyone gives and receives love in different ways. Your <strong>love language</strong> is the way you most deeply <em>feel</em> loved. When partners speak each other's language — not just their own — love actually lands. Most people have one primary and one secondary language.</p>
+          <p><strong>1. Words of Affirmation</strong> — Feeling loved through spoken/written encouragement, compliments, and appreciation. <em>Speak it:</em> "I'm proud of you," love notes, thanking them specifically, praising them in front of others. <em>Avoid:</em> harsh criticism, silent treatment.</p>
+          <p><strong>2. Quality Time</strong> — Feeling loved through undivided attention and shared experiences. <em>Speak it:</em> phone-free conversation, walks, date nights, eye contact, doing activities together. <em>Avoid:</em> being physically present but distracted or on your phone.</p>
+          <p><strong>3. Receiving Gifts</strong> — Feeling loved through thoughtful tokens that say "I was thinking of you." It is not about price. <em>Speak it:</em> their favorite snack, a flower, a note in their bag, remembering occasions. <em>Avoid:</em> forgetting birthdays/anniversaries, thoughtless last-minute gifts.</p>
+          <p><strong>4. Acts of Service</strong> — Feeling loved when your partner eases your burdens with helpful actions. <em>Speak it:</em> dishes, errands, fixing things, handling a task before being asked. <em>Avoid:</em> broken promises, adding to their load, "I'll do it later" that never comes.</p>
+          <p><strong>5. Physical Touch</strong> — Feeling loved through appropriate, welcome physical closeness. <em>Speak it:</em> hugs, hand-holding, cuddling, back rubs, a kiss hello/goodbye. <em>Avoid:</em> long stretches with no affection, touch only when you want something.</p>
+          <p><strong>How to discover yours:</strong> What do you ask for most? What hurts most when it's missing? How do you naturally show love to others? That is usually your language. Run the 5-question flow below together, each name your #1 and #2, then practice speaking your partner's language daily — even when it is not your own.</p>
+        </details>
         <button id="loveLangBtn" class="btn" style="width:100%;padding:14px;">💝 Discover Your Love Languages</button>
         <small style="color:var(--muted);">5 questions to learn how each of you best receives love — words, time, gifts, service, touch.</small>
         <button id="dateNightBtn" class="btn" style="width:100%;padding:14px;">🌙 Date Night Generator</button>
@@ -929,7 +940,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "2.4.0";
+    const APP_VERSION = "2.5.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -1138,6 +1149,7 @@
     );
 
     BASE_CARDS.push(
+      {id:"ll0",deck:"Love Languages",vibe:"warm",prompt:"💝 What are Love Languages? Everyone feels loved in a primary way: Words of Affirmation, Quality Time, Receiving Gifts, Acts of Service, or Physical Touch. The next 5 cards help you discover yours — answer honestly, and listen to how your partner receives love best.",tip:"Full explainer is in Decks & Settings."},
       {id:"ll1",deck:"Love Languages",vibe:"warm",prompt:"💝 Love Languages 1/5 — Words of Affirmation: What words from your partner make you feel most loved? Say one to each other now.",tip:""},
       {id:"ll2",deck:"Love Languages",vibe:"warm",prompt:"💝 2/5 — Quality Time: When do you feel closest — talking, doing something together, or just being near? Plan 30 phone-free minutes this week.",tip:""},
       {id:"ll3",deck:"Love Languages",vibe:"warm",prompt:"💝 3/5 — Receiving Gifts: What small, thoughtful gift would mean the world to you? It is the thought that counts — name it.",tip:""},
