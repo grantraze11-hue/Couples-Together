@@ -623,9 +623,10 @@
     .home-tile small{display:block;color:#8a7a96;font-weight:600;margin-top:3px;}
     body[data-view="home"] .workspace{display:none !important;}
     body[data-view="us"] .workspace{display:none !important;}
-    #homeView,#usView{display:none;max-width:760px;margin:0 auto;padding:8px 16px 120px;}
+    #homeView,#usView,#chatView{display:none;max-width:760px;margin:0 auto;padding:8px 16px 120px;}
     body[data-view="home"] #homeView{display:block;}
     body[data-view="us"] #usView{display:block;}
+    body[data-view="chat"] #chatView{display:block;} body[data-view="chat"] .workspace{display:none !important;}
     .btn{color:#2b2135;} .chip{color:#2b2135 !important;} label{color:#4a3a5a !important;font-weight:700;}
     .play-card{color:#fff !important;} .prompt-text{color:#fff !important;text-shadow:0 2px 14px rgba(0,0,0,.35);} .play-card .tip-text,.play-card small{color:rgba(255,255,255,.92) !important;}
   </style>
@@ -769,10 +770,22 @@
         <button class="home-tile" id="tileFavorites"><span class="tile-ico">⭐</span>Favorites<small>Cards you loved</small></button>
         <button class="home-tile" id="tileAccount"><span class="tile-ico">🔐</span>Account &amp; Link<small>Phone, password, partner</small></button>
       </div>
-      <div class="panel" style="padding:18px;"><p class="panel-title">🔥 Your Journey</p><p id="usStats" style="margin-top:8px;line-height:1.6;"></p></div>
+      
+      <div class="panel" style="padding:18px;margin-top:14px;"><p class="panel-title">📅 Special Dates & Countdowns</p><div id="datesLog" style="margin-top:10px;line-height:1.7;"></div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><input id="dateName" placeholder="Anniversary, birthday…" style="flex:1;padding:11px;border-radius:12px;border:2px solid #f3c6d8;"><input id="dateWhen" type="date" style="padding:11px;border-radius:12px;border:2px solid #f3c6d8;"><button id="dateAdd" class="btn">Add</button></div></div>
+      <div class="panel" style="padding:18px;margin-top:14px;"><p class="panel-title">📸 Our Timeline — Memories</p><div id="memoryLog" style="margin-top:10px;line-height:1.7;"></div><div style="display:flex;gap:8px;margin-top:10px;"><input id="memoryInput" placeholder="A moment to keep forever…" style="flex:1;padding:11px;border-radius:12px;border:2px solid #f3c6d8;"><button id="memoryAdd" class="btn">Save</button></div></div>
+      <div class="panel" style="padding:18px;margin-top:14px;"><p class="panel-title">📊 Weekly Insight</p><p id="weeklyInsight" style="margin-top:8px;line-height:1.6;"></p></div>
+<div class="panel" style="padding:18px;margin-top:14px;"><p class="panel-title">🔥 Your Journey</p><p id="usStats" style="margin-top:8px;line-height:1.6;"></p></div>
     </section>
-    <nav class="bottom-nav" aria-label="Main">
+    
+    <section id="chatView">
+      <div class="home-hero"><div style="font-size:2rem;">💌</div><h2 style="margin:6px 0;">Just Us</h2><p style="color:#8a7a96;">Your private space for two — chat, love letters, memories.</p></div>
+      <div class="panel" style="padding:16px;"><div id="chatLog" style="display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;"><input id="chatInput" placeholder="Message your love…" style="flex:1;padding:13px;border-radius:999px;border:2px solid #f3c6d8;"><button id="chatSend" class="btn btn-primary">Send ❤️</button></div></div>
+      <div class="panel" style="padding:16px;margin-top:14px;"><p class="panel-title">💌 Love Letter</p><textarea id="letterInput" rows="3" placeholder="Write a letter they'll treasure…" style="width:100%;margin-top:10px;padding:12px;border-radius:16px;border:2px solid #f3c6d8;"></textarea><button id="letterSend" class="btn" style="width:100%;padding:13px;margin-top:8px;">Send Love Letter 💌</button><div id="letterLog" style="margin-top:12px;line-height:1.6;"></div></div>
+    </section>
+<nav class="bottom-nav" aria-label="Main">
       <button id="navHome"><span class="nav-ico">🏠</span>Home</button>
+      <button id="navChat"><span class="nav-ico">💌</span>Chat</button>
       <button id="navPlay" class="active"><span class="nav-ico">🎴</span>Play</button>
       <button id="navUs"><span class="nav-ico">💞</span>Us</button>
       <button id="navSettings"><span class="nav-ico">⚙️</span>Settings</button>
@@ -1113,7 +1126,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "5.2.0";
+    const APP_VERSION = "6.0.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -1811,6 +1824,7 @@
         journal: state.journal,
         loveReport: state.loveReport || {},
         challengeDone: state.challengeDone || {},
+        chat: state.chat || [], letters: state.letters || [], memories: state.memories || [], specialDates: state.specialDates || {},
         answerReactions: state.answerReactions,
         playedCount: state.playedCount,
         passedCount: state.passedCount,
@@ -1869,6 +1883,7 @@
         });
       }
       if (remote.loveReport) state.loveReport=Object.assign({}, state.loveReport||{}, remote.loveReport);
+      ['chat','letters','memories','specialDates'].forEach(k=>{ if(Array.isArray(remote[k]) && remote[k].length>=(state[k]||[]).length) state[k]=remote[k]; });
       if (remote.challengeDone) state.challengeDone=Object.assign({}, state.challengeDone||{}, remote.challengeDone);
       if (Array.isArray(remote.journal)) {
         const byId={}; (state.journal||[]).concat(remote.journal).forEach(j=>{ if(j&&j.id) byId[j.id]=Object.assign({}, byId[j.id]||{}, j); });
@@ -2885,13 +2900,13 @@
     }
     window.renderHome=renderHome;
     function wireHome(){
-      const nav={navHome:"home",navPlay:"game",navUs:"us",navSettings:"setup"};
+      const nav={navHome:"home",navChat:"chat",navPlay:"game",navUs:"us",navSettings:"setup"};
       Object.keys(nav).forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener("click",()=>{
         const v=nav[id]; document.body.dataset.view=v;
         Object.keys(nav).forEach(k=>document.getElementById(k).classList.toggle("active",k===id));
         const gt=document.getElementById("gameTabBtn"), st=document.getElementById("setupTabBtn");
         if(gt) gt.classList.toggle("active",v==="game"); if(st) st.classList.toggle("active",v==="setup");
-        renderHome(); window.scrollTo({top:0,behavior:"instant"});
+        renderHome(); renderBetween(); wireBetween(); window.scrollTo({top:0,behavior:"instant"});
       });});
       const go=(id,view)=>{const el=document.getElementById(id); if(el) el.addEventListener("click",()=>document.getElementById(view).click());};
       go("tilePlay","navPlay"); go("tileAnswers","navSettings"); go("tileJournal","navSettings"); go("tileFavorites","navSettings"); go("tileAccount","navSettings");
@@ -2907,7 +2922,7 @@
       const inv=document.getElementById("homeInviteBtn"); if(inv) inv.addEventListener("click",()=>{const b=document.getElementById("inviteBtn"); if(b) b.click();});
       const save=document.getElementById("saveSinceBtn");
       if(save) save.addEventListener("click",()=>{const v=document.getElementById("togetherSince").value; if(v){localStorage.setItem("together_since",v); renderHome(); showPartnerNotification("Together 💞","Your date is saved — watch the days grow.");}});
-      renderHome(); blossomRender();
+      renderHome(); blossomRender(); wireBetween();
     }
 
     const EXPRESSIONS=["Words of Affirmation","Quality Time","Receiving Gifts","Acts of Service","Physical Touch","Growth Support","Emotional Safety","Shared Adventure"];
@@ -2968,6 +2983,27 @@
       body.querySelectorAll("[data-opt]").forEach(b=>b.addEventListener("click",()=>{scores[+b.dataset.opt]++; blossomQuiz(step+1,scores);}));
     }
     window.blossomRender=blossomRender;
+
+    function esc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+    function renderBetween(){
+      const log=document.getElementById("chatLog");
+      if(log){ const msgs=state.chat||[]; log.innerHTML=msgs.length?msgs.map(m=>'<div style="align-self:'+(m.by===myIdentity?"flex-end":"flex-start")+';background:'+(m.by===myIdentity?"linear-gradient(135deg,#ec4899,#a855f7)":"#fff")+';color:'+(m.by===myIdentity?"#fff":"#2b2135")+';padding:10px 14px;border-radius:18px;max-width:82%;box-shadow:0 4px 14px rgba(0,0,0,.08);"><small>'+esc(m.name)+'</small><br>'+esc(m.text)+'</div>').join(""):'<p style="color:#8a7a96;">No messages yet — say something sweet.</p>'; log.scrollTop=log.scrollHeight; }
+      const ll=document.getElementById("letterLog"); if(ll) ll.innerHTML=(state.letters||[]).slice().reverse().map(l=>'<div style="background:#fff7fa;border-radius:16px;padding:12px;margin-bottom:8px;">💌 <strong>'+esc(l.name)+'</strong><br>'+esc(l.text)+'</div>').join("");
+      const dl=document.getElementById("datesLog");
+      if(dl){ const today=new Date(); today.setHours(0,0,0,0); dl.innerHTML=(state.specialDates||[]).map(d=>{let when=new Date(d.when+"T12:00:00"); let next=new Date(today.getFullYear(),when.getMonth(),when.getDate()); if(next<today) next.setFullYear(next.getFullYear()+1); const days=Math.round((next-today)/86400000); return "🎉 <strong>"+esc(d.name)+"</strong> — "+(days===0?"TODAY! ❤️":"in "+days+" day"+(days===1?"":"s"));}).join("<br>")||"Add your anniversary and birthdays."; }
+      const ml=document.getElementById("memoryLog"); if(ml) ml.innerHTML=(state.memories||[]).slice().reverse().map(m=>'📸 <strong>'+esc(m.name)+':</strong> '+esc(m.text)+' <small style="color:#8a7a96;">'+new Date(m.at).toLocaleDateString()+'</small>').join("<br>")||"Your first memory goes here.";
+      const wi=document.getElementById("weeklyInsight");
+      if(wi){ const ans=Object.keys(state.answers||{}).length; const ch=Object.values(state.challengeDone||{}).filter(Boolean).length; wi.innerHTML="This week together: <strong>"+ans+"</strong> cards answered, <strong>"+ch+"/28</strong> challenge days, <strong>"+(state.chat||[]).length+"</strong> messages, <strong>"+(state.memories||[]).length+"</strong> memories saved. Keep the daily habit — five minutes changes a marriage. 💞"; }
+    }
+    window.renderBetween=renderBetween;
+    async function syncBetween(){ saveState(); renderBetween(); if(activeRoomCode) await pushRoomState(); }
+    function wireBetween(){
+      const send=document.getElementById("chatSend"); if(send&&!send.dataset.wired){send.dataset.wired=1; send.addEventListener("click",async()=>{const i=document.getElementById("chatInput"); if(!i.value.trim())return; if(!state.chat)state.chat=[]; state.chat.push({by:myIdentity,name:myName(),text:i.value.trim(),at:Date.now()}); i.value=""; pendingEvent=makeEvent("mood",{mood:"💌 sent you a message in Just Us"}); await syncBetween();});}
+      const ls=document.getElementById("letterSend"); if(ls&&!ls.dataset.wired){ls.dataset.wired=1; ls.addEventListener("click",async()=>{const i=document.getElementById("letterInput"); if(!i.value.trim())return; if(!state.letters)state.letters=[]; state.letters.push({by:myIdentity,name:myName(),text:i.value.trim(),at:Date.now()}); i.value=""; pendingEvent=makeEvent("mood",{mood:"💌 wrote you a love letter"}); await syncBetween(); showPartnerNotification("Together 💌","Love letter sent ❤️");});}
+      const da=document.getElementById("dateAdd"); if(da&&!da.dataset.wired){da.dataset.wired=1; da.addEventListener("click",async()=>{const n=document.getElementById("dateName"),w=document.getElementById("dateWhen"); if(!n.value.trim()||!w.value)return; if(!state.specialDates)state.specialDates=[]; state.specialDates.push({name:n.value.trim(),when:w.value}); n.value=""; await syncBetween();});}
+      const ma=document.getElementById("memoryAdd"); if(ma&&!ma.dataset.wired){ma.dataset.wired=1; ma.addEventListener("click",async()=>{const i=document.getElementById("memoryInput"); if(!i.value.trim())return; if(!state.memories)state.memories=[]; state.memories.push({by:myIdentity,name:myName(),text:i.value.trim(),at:Date.now()}); i.value=""; await syncBetween();});}
+      renderBetween();
+    }
     // Safe Boot
     try {
       setupPWA();
