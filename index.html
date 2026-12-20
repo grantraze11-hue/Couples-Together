@@ -624,6 +624,12 @@
 
 
       <div class="field">
+        <label for="langSelect">🌍 Language / Idioma / Langue</label>
+        <select id="langSelect" class="input">
+          <option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option>
+        </select>
+      </div>
+      <div class="field">
         <label>Choose Your Version</label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;" id="versionPicker">
           <button type="button" class="btn btn-sm" data-version="standard" style="flex:1;padding:12px;">💞 Standard</button>
@@ -759,6 +765,13 @@
             <button id="journalAddBtn" class="btn btn-sm btn-primary">Add</button>
           </div>
           <div id="journalList" style="margin-top:8px;color:var(--muted);font-size:.93rem;line-height:1.55;">No entries yet.</div>
+        </div>
+        <div>
+          <p class="panel-title">🌍 Language</p>
+          <select id="langSelectSettings" class="input" style="margin-top:8px;">
+            <option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option>
+          </select>
+          <small style="color:var(--muted);">Works worldwide — your language, your timezone, installable on any phone. Cards are in English; Christian cards use the King James Version.</small>
         </div>
         <button id="startGameBtn" class="btn btn-primary" style="width:100%;padding:15px;">▶ Start Game</button>
       </aside>
@@ -973,7 +986,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "3.3.0";
+    const APP_VERSION = "3.4.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -2509,10 +2522,36 @@
       const rp2=new URLSearchParams(location.search).get('room')||sessionStorage.getItem('together_invite_room');
       if(rp2){ const b=document.getElementById('inviteBanner'); if(b){ b.classList.remove('hidden'); b.innerHTML='💌 <strong>You were invited!</strong> Enter your names + PIN and tap Start — you will automatically join room <strong>'+rp2.toUpperCase()+'</strong>. No code to type.'; } }
     }catch(_){}
+
+    const I18N = {
+      es: {"🎴 Game":"🎴 Juego","⚙️ Decks & Settings":"⚙️ Mazos y ajustes","💌 Invite Partner — One-Tap Join Link":"💌 Invitar a tu pareja — enlace de un toque","Pass (No Pressure)":"Pasar (sin presión)","Done — Next Card →":"Listo — Siguiente carta →","▶ Start Game":"▶ Empezar","Start Playing Together":"Empezar a jugar juntos","Choose Your Version":"Elige tu versión","💞 Standard":"💞 Estándar","🕊️ Mixture of Both":"🕊️ Mezcla de ambas","🕊️ Mixture":"🕊️ Mezcla","Your Version":"Tu versión","🗓️ Start Weekly Check-In":"🗓️ Revisión semanal","🪨 Solid Foundation Journey (Jesus)":"🪨 Fundamento sólido (Jesús)","💝 Discover Your Love Languages":"💝 Descubre tus lenguajes del amor","🌙 Date Night Generator":"🌙 Generador de citas","⭐ Favorites":"⭐ Favoritos","💬 Our Answers":"💬 Nuestras respuestas","🙏 Prayer & Gratitude Journal":"🙏 Diario de oración y gratitud","📲 Install App":"📲 Instalar app","🔗 Share Together":"🔗 Compartir Together","↩ Undo":"↩ Deshacer","⭐ Favorite":"⭐ Favorito","💭 Mood Check-In":"💭 ¿Cómo te sientes?","Pause":"Pausa","Aftercare":"Cuidado posterior","🔔 Notify":"🔔 Avisos","Live Sync":"Sincronizar en vivo","Partner 1 Name":"Nombre de la pareja 1","Partner 2 Name":"Nombre de la pareja 2","Close":"Cerrar"},
+      fr: {"🎴 Game":"🎴 Jeu","⚙️ Decks & Settings":"⚙️ Paquets et réglages","💌 Invite Partner — One-Tap Join Link":"💌 Inviter mon partenaire — lien en un toucher","Pass (No Pressure)":"Passer (sans pression)","Done — Next Card →":"Fait — Carte suivante →","▶ Start Game":"▶ Commencer","Start Playing Together":"Commencer à jouer ensemble","Choose Your Version":"Choisissez votre version","💞 Standard":"💞 Standard","🕊️ Mixture of Both":"🕊️ Mélange des deux","🕊️ Mixture":"🕊️ Mélange","Your Version":"Votre version","🗓️ Start Weekly Check-In":"🗓️ Bilan hebdomadaire","🪨 Solid Foundation Journey (Jesus)":"🪨 Fondation solide (Jésus)","💝 Discover Your Love Languages":"💝 Découvrez vos langages d'amour","🌙 Date Night Generator":"🌙 Générateur de soirées","⭐ Favorites":"⭐ Favoris","💬 Our Answers":"💬 Nos réponses","🙏 Prayer & Gratitude Journal":"🙏 Journal de prière et gratitude","📲 Install App":"📲 Installer l'app","🔗 Share Together":"🔗 Partager Together","↩ Undo":"↩ Annuler","⭐ Favorite":"⭐ Favori","💭 Mood Check-In":"💭 Humeur du moment","Pause":"Pause","Aftercare":"Après-soin","🔔 Notify":"🔔 Notifications","Live Sync":"Synchro en direct","Partner 1 Name":"Nom du partenaire 1","Partner 2 Name":"Nom du partenaire 2","Close":"Fermer"},
+      pt: {"🎴 Game":"🎴 Jogo","⚙️ Decks & Settings":"⚙️ Baralhos e ajustes","💌 Invite Partner — One-Tap Join Link":"💌 Convidar parceiro — link de um toque","Pass (No Pressure)":"Passar (sem pressão)","Done — Next Card →":"Pronto — Próxima carta →","▶ Start Game":"▶ Começar","Start Playing Together":"Começar a jogar juntos","Choose Your Version":"Escolha sua versão","💞 Standard":"💞 Padrão","🕊️ Mixture of Both":"🕊️ Mistura das duas","🕊️ Mixture":"🕊️ Mistura","Your Version":"Sua versão","🗓️ Start Weekly Check-In":"🗓️ Check-in semanal","🪨 Solid Foundation Journey (Jesus)":"🪨 Fundação sólida (Jesus)","💝 Discover Your Love Languages":"💝 Descubra suas linguagens do amor","🌙 Date Night Generator":"🌙 Gerador de encontros","⭐ Favorites":"⭐ Favoritos","💬 Our Answers":"💬 Nossas respostas","🙏 Prayer & Gratitude Journal":"🙏 Diário de oração e gratidão","📲 Install App":"📲 Instalar app","🔗 Share Together":"🔗 Compartilhar Together","↩ Undo":"↩ Desfazer","⭐ Favorite":"⭐ Favorito","💭 Mood Check-In":"💭 Como você está?","Pause":"Pausa","Aftercare":"Cuidado depois","🔔 Notify":"🔔 Avisos","Live Sync":"Sincronizar ao vivo","Partner 1 Name":"Nome do parceiro 1","Partner 2 Name":"Nome do parceiro 2","Close":"Fechar"},
+      de: {"🎴 Game":"🎴 Spiel","⚙️ Decks & Settings":"⚙️ Decks & Einstellungen","💌 Invite Partner — One-Tap Join Link":"💌 Partner einladen — Ein-Tipp-Link","Pass (No Pressure)":"Passen (kein Druck)","Done — Next Card →":"Fertig — Nächste Karte →","▶ Start Game":"▶ Spiel starten","Start Playing Together":"Gemeinsam spielen starten","Choose Your Version":"Wähle deine Version","💞 Standard":"💞 Standard","🕊️ Mixture of Both":"🕊️ Mischung aus beiden","🕊️ Mixture":"🕊️ Mischung","Your Version":"Deine Version","🗓️ Start Weekly Check-In":"🗓️ Wöchentlicher Check-in","🪨 Solid Foundation Journey (Jesus)":"🪨 Festes Fundament (Jesus)","💝 Discover Your Love Languages":"💝 Entdecke eure Liebessprachen","🌙 Date Night Generator":"🌙 Date-Night-Generator","⭐ Favorites":"⭐ Favoriten","💬 Our Answers":"💬 Unsere Antworten","🙏 Prayer & Gratitude Journal":"🙏 Gebets- & Dankbarkeitsjournal","📲 Install App":"📲 App installieren","🔗 Share Together":"🔗 Together teilen","↩ Undo":"↩ Rückgängig","⭐ Favorite":"⭐ Favorit","💭 Mood Check-In":"💭 Stimmung prüfen","Pause":"Pause","Aftercare":"Nachsorge","🔔 Notify":"🔔 Mitteilungen","Live Sync":"Live-Sync","Partner 1 Name":"Name Partner 1","Partner 2 Name":"Name Partner 2","Close":"Schließen"}
+    };
+    let currentLang = localStorage.getItem("together_lang") || (navigator.language||"en").slice(0,2);
+    if(!["en","es","fr","pt","de"].includes(currentLang)) currentLang="en";
+    const originalText = new WeakMap();
+    function applyLanguage(lang){
+      currentLang=lang; localStorage.setItem("together_lang",lang);
+      document.documentElement.lang=lang;
+      ["langSelect","langSelectSettings"].forEach(id=>{const s=document.getElementById(id); if(s) s.value=lang;});
+      const dict=I18N[lang]||{};
+      const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+      const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(n=>{
+        if(!originalText.has(n)) originalText.set(n,n.nodeValue);
+        const orig=originalText.get(n); const key=orig.trim();
+        if(dict[key]) n.nodeValue=orig.replace(key,dict[key]);
+        else if(lang==="en") n.nodeValue=orig;
+      });
+    }
     // Safe Boot
     try {
       setupPWA();
       wireEvents();
+      applyLanguage(currentLang);
+      ["langSelect","langSelectSettings"].forEach(id=>{const s=document.getElementById(id); if(s) s.addEventListener("change",()=>applyLanguage(s.value));});
       setupCardSwipeGestures();
       startVersionCheck();
       if (state.unlocked && state.pin) {
