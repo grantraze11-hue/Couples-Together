@@ -592,6 +592,10 @@
     @keyframes floatUp{to{transform:translateY(-55vh) rotate(14deg);opacity:0}}
     .daily-banner{background:linear-gradient(135deg,rgba(255,92,138,.22),rgba(168,85,247,.22));border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:12px 14px;margin-bottom:12px}
     .fav-item{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:.92rem}
+  
+    .answer-lit{border-color:#ff5c8a !important;box-shadow:0 0 0 2px rgba(255,92,138,.55),0 0 28px rgba(255,92,138,.55);animation:answerPulse 1.6s ease-in-out infinite}
+    @keyframes answerPulse{0%,100%{box-shadow:0 0 0 2px rgba(255,92,138,.45),0 0 18px rgba(255,92,138,.4)}50%{box-shadow:0 0 0 3px rgba(255,92,138,.85),0 0 36px rgba(255,92,138,.75)}}
+    .reveal-lit{background:linear-gradient(135deg,#ff5c8a,#a855f7) !important;color:#fff !important;font-weight:800}
   </style>
 </head>
 <body>
@@ -969,7 +973,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "3.2.0";
+    const APP_VERSION = "3.3.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -1510,6 +1514,18 @@
       } else {
         theirs.innerHTML = activeRoomCode ? "<em>Waiting for "+escHtml(partnerName())+"'s answer…</em>" : "";
       }
+      const box=document.getElementById("answerBox");
+      const revealBtn=document.getElementById("revealAnswerBtn");
+      const partnerAnswered=!!a[theirKey];
+      if(box) box.classList.toggle("answer-lit", partnerAnswered);
+      if(revealBtn){
+        revealBtn.classList.toggle("reveal-lit", partnerAnswered && !a[myKey] && answerRevealedFor!==card.id);
+        revealBtn.textContent = partnerAnswered
+          ? (a[myKey]||answerRevealedFor===card.id ? "💬 "+partnerName()+"'s Answer Is Below ↓" : "✨ "+partnerName()+" Answered — Tap to Read")
+          : "👀 Reveal Partner's Answer";
+      }
+      const title=box?box.querySelector(".panel-title"):null;
+      if(title) title.textContent = partnerAnswered ? "💬✨ "+partnerName()+" Answered This Card!" : "💬 Answer This Card";
       const inp=document.getElementById("answerInput");
       if(inp && document.activeElement!==inp) inp.value = a[myKey] ? a[myKey].text : "";
     }
@@ -2036,7 +2052,19 @@
             const data = await res.json();
             if (data && data.version && data.version !== APP_VERSION) {
               document.getElementById("updateToast").classList.remove("hidden");
-              const inp=document.getElementById("answerInput");
+              const box=document.getElementById("answerBox");
+      const revealBtn=document.getElementById("revealAnswerBtn");
+      const partnerAnswered=!!a[theirKey];
+      if(box) box.classList.toggle("answer-lit", partnerAnswered);
+      if(revealBtn){
+        revealBtn.classList.toggle("reveal-lit", partnerAnswered && !a[myKey] && answerRevealedFor!==card.id);
+        revealBtn.textContent = partnerAnswered
+          ? (a[myKey]||answerRevealedFor===card.id ? "💬 "+partnerName()+"'s Answer Is Below ↓" : "✨ "+partnerName()+" Answered — Tap to Read")
+          : "👀 Reveal Partner's Answer";
+      }
+      const title=box?box.querySelector(".panel-title"):null;
+      if(title) title.textContent = partnerAnswered ? "💬✨ "+partnerName()+" Answered This Card!" : "💬 Answer This Card";
+      const inp=document.getElementById("answerInput");
               if(!inp || !inp.value.trim()) setTimeout(applyAppUpdate, 2500);
             }
           } catch (_) {}
@@ -2194,6 +2222,7 @@
       document.getElementById("revealAnswerBtn").addEventListener("click",()=>{
         const card=deckQueue[currentIndex]; if(!card) return;
         answerRevealedFor=card.id; renderAnswers();
+        const pv=document.getElementById("partnerAnswerView"); if(pv) pv.scrollIntoView({behavior:"smooth",block:"center"});
       });
 
       const llb=document.getElementById("loveLangBtn");
