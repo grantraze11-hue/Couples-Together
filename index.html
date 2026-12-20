@@ -866,7 +866,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button id="installBtn" class="btn btn-sm" style="flex:1;">📲 Install App</button>
           <button id="shareAppBtn" class="btn btn-sm" style="flex:1;">🔗 Share Together</button>
-          <button id="resetStatsBtn" class="btn btn-sm" style="flex:1;">Reset Session</button>
+          <button id="resetStatsBtn" class="btn btn-sm" style="flex:1;">Reset Session</button><button id="hardResetBtn" class="btn" style="width:100%;padding:14px;margin-top:10px;background:#fee2e2;">🧹 Complete Reset — Fix Sync</button>
         </div>
         <div>
           <p class="panel-title">💬 Our Answers</p>
@@ -1126,7 +1126,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "6.0.0";
+    const APP_VERSION = "6.1.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -3004,6 +3004,21 @@
       const ma=document.getElementById("memoryAdd"); if(ma&&!ma.dataset.wired){ma.dataset.wired=1; ma.addEventListener("click",async()=>{const i=document.getElementById("memoryInput"); if(!i.value.trim())return; if(!state.memories)state.memories=[]; state.memories.push({by:myIdentity,name:myName(),text:i.value.trim(),at:Date.now()}); i.value=""; await syncBetween();});}
       renderBetween();
     }
+
+    // v6.1 complete reset + polling sync fallback
+    window.hardResetTogether=function(){
+      if(!confirm("Completely reset Together on this phone? This clears the old room, cards, answers and identity so you can start fresh and sync clean. Your account login stays.")) return;
+      Object.keys(localStorage).filter(k=>k.startsWith("together")).forEach(k=>localStorage.removeItem(k));
+      sessionStorage.clear();
+      location.href=location.pathname+"?fresh="+Date.now();
+    };
+    document.addEventListener("click",e=>{ if(e.target&&e.target.id==="hardResetBtn") window.hardResetTogether(); });
+    setInterval(async()=>{
+      if(!sb||!activeRoomCode||applyingRemote) return;
+      try{ const {data}=await sb.from("rooms").select("state").eq("code",activeRoomCode).single();
+        if(data&&data.state) applyRemoteState(data.state);
+      }catch(_){}
+    },5000);
     // Safe Boot
     try {
       setupPWA();
