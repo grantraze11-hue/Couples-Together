@@ -644,6 +644,7 @@
         </label>
       </div>
 
+      <div id="inviteBanner" class="daily-banner hidden" style="text-align:center;"></div>
       <button id="enterAppBtn" class="btn btn-primary" style="width: 100%;">Start Playing Together</button>
       <div id="onboardError" class="error-msg"></div>
     </div>
@@ -761,6 +762,7 @@
       <!-- CARD STAGE -->
       <section class="stage-col">
         <div id="dailyBanner" class="daily-banner"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px;"><button id="inviteBtn" class="btn btn-primary btn-sm" style="flex:1;padding:12px;">💌 Invite Partner — One-Tap Join Link</button></div>
         <div id="presenceLine" style="color:var(--muted);font-size:.88rem;margin-bottom:2px;"></div>
         <div class="stage-meta">
           <span id="deckCounter">Card 1 of 1</span>
@@ -967,7 +969,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "3.1.0";
+    const APP_VERSION = "3.2.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -1521,15 +1523,18 @@
         ? '🟢 <strong>'+escHtml(partnerName())+'</strong> is in the room'+(typing?' — <em>typing…</em>':'')
         : '⚪ Waiting for <strong>'+escHtml(partnerName())+'</strong> to join room '+escHtml(activeRoomCode)+'…';
     }
+    setInterval(()=>{ if(presenceChannel && activeRoomCode){ try{ presenceChannel.track({by:myIdentity,name:myName(),device:localStorage.getItem('together_device'),at:new Date().toISOString()}); }catch(_){} renderPresence(); } },20000);
     function setupPresence(code){
       if(!sb) return;
       if(presenceChannel) sb.removeChannel(presenceChannel);
-      presenceChannel=sb.channel("presence-"+code,{config:{presence:{key:myIdentity},broadcast:{self:false}}});
+      let deviceId=localStorage.getItem("together_device"); if(!deviceId){deviceId=Math.random().toString(36).slice(2,10);localStorage.setItem("together_device",deviceId);}
+      presenceChannel=sb.channel("presence-"+code,{config:{presence:{key:deviceId},broadcast:{self:false}}});
       presenceChannel
         .on("presence",{event:"sync"},()=>{
           const st=presenceChannel.presenceState();
-          partnerOnline=Object.keys(st).some(k=>k!==myIdentity);
-          if(st[myIdentity] && st[myIdentity].length>1 && !partnerOnline){
+          const others=Object.values(st).flat().filter(m=>m && m.device!==deviceId);
+          partnerOnline=others.length>0;
+          if(others.length && others.every(m=>m.by===myIdentity)){
             const el=document.getElementById("presenceLine");
             if(el) el.innerHTML='⚠️ Both phones are set as <strong>'+escHtml(myName())+'</strong> — one of you open Live Sync and tap the other name so cards & answers sync right.';
             return;
@@ -1539,7 +1544,7 @@
         .on("broadcast",{event:"typing"},(msg)=>{
           if(msg.payload && msg.payload.by!==myIdentity){ partnerTypingUntil=Date.now()+3500; renderPresence(); setTimeout(renderPresence,3600); }
         })
-        .subscribe(async(status)=>{ if(status==="SUBSCRIBED"){ await presenceChannel.track({by:myIdentity,name:myName(),at:new Date().toISOString()}); renderPresence(); } });
+        .subscribe(async(status)=>{ if(status==="SUBSCRIBED"){ await presenceChannel.track({by:myIdentity,name:myName(),device:deviceId,at:new Date().toISOString()}); renderPresence(); } });
     }
     // Supabase Live Room Sync
     function generateRoomCode() {
@@ -1820,6 +1825,7 @@
       renderAnswers();
       statusEl.style.color = "var(--safe)";
       statusEl.textContent = `Connected to room ${cleanCode}!`;
+      try{ sessionStorage.removeItem('together_invite_room'); history.replaceState(null,'',location.pathname); }catch(_){}
       enterLiveRoom(cleanCode, "Joined");
     }
 
@@ -2051,7 +2057,7 @@
       renderCard(true);
       updateTimerUI();
       renderDaily(); renderFavorites(); renderStreak();
-      const roomParam = new URLSearchParams(location.search).get('room');
+      const roomParam = new URLSearchParams(location.search).get('room') || sessionStorage.getItem('together_invite_room');
       const savedRoom = roomParam || localStorage.getItem('together_room');
       if (savedRoom && !activeRoomCode) {
         const inp=document.getElementById('joinRoomInput'); if(inp) inp.value=savedRoom.toUpperCase();
@@ -2102,6 +2108,18 @@
       });
 
       document.getElementById("nextCardBtn").addEventListener("click", () => advanceCard(false));
+      document.getElementById("inviteBtn").addEventListener("click",async()=>{
+        if(!activeRoomCode){
+          showPartnerNotification("Together 💌","Creating your live room first…");
+          await createLiveRoom();
+          if(!activeRoomCode) return;
+        }
+        const url=location.origin+location.pathname+"?room="+activeRoomCode;
+        const text="Join me in Together ❤️ Tap this link and you're automatically in our room — no code to type: "+url;
+        try{ if(navigator.share){ await navigator.share({title:"Together",text,url}); return; } }catch(_){}
+        try{ await navigator.clipboard.writeText(text); showPartnerNotification("Together 💌","Invite link copied — text it to "+partnerName()+". One tap and she's in."); }catch(_){ prompt("Copy this invite link:",url); }
+      });
+
       document.addEventListener("click",(e)=>{
         if(e.target && e.target.id==="answerHeartBtn"){
           const card=deckQueue[currentIndex]; if(!card) return;
@@ -2457,6 +2475,11 @@
       document.getElementById("applyUpdateBtn").addEventListener("click", applyAppUpdate);
     }
 
+    try{ const rp=new URLSearchParams(location.search).get('room'); if(rp) sessionStorage.setItem('together_invite_room', rp.toUpperCase()); }catch(_){}
+    try{
+      const rp2=new URLSearchParams(location.search).get('room')||sessionStorage.getItem('together_invite_room');
+      if(rp2){ const b=document.getElementById('inviteBanner'); if(b){ b.classList.remove('hidden'); b.innerHTML='💌 <strong>You were invited!</strong> Enter your names + PIN and tap Start — you will automatically join room <strong>'+rp2.toUpperCase()+'</strong>. No code to type.'; } }
+    }catch(_){}
     // Safe Boot
     try {
       setupPWA();
