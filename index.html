@@ -742,6 +742,10 @@
           <button id="shareAppBtn" class="btn btn-sm" style="flex:1;">🔗 Share Together</button>
           <button id="resetStatsBtn" class="btn btn-sm" style="flex:1;">Reset Session</button>
         </div>
+        <div>
+          <p class="panel-title">💬 Our Answers</p>
+          <div id="answersList" style="margin-top:6px;color:var(--muted);font-size:.93rem;line-height:1.55;">No answers yet — answer a card on the Game screen.</div>
+        </div>
         <button id="startGameBtn" class="btn btn-primary" style="width:100%;padding:15px;">▶ Start Game</button>
       </aside>
 
@@ -793,6 +797,18 @@
           <button id="nextCardBtn" class="btn btn-primary">Done — Next Card →</button>
         </div>
         <div style="height:6px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin:10px 0 4px;"><div id="progressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#ff5c8a,#a855f7);transition:width .3s;"></div></div>
+        
+        <div id="answerBox" style="margin-top:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px;">
+          <p class="panel-title" style="margin:0 0 8px;">💬 Answer This Card</p>
+          <textarea id="answerInput" class="input" rows="3" placeholder="Type your answer here... your partner will read it on their phone"></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+            <button id="submitAnswerBtn" class="btn btn-primary btn-sm" style="flex:1;padding:12px;">Send Answer ❤️</button>
+            <button id="revealAnswerBtn" class="btn btn-sm" style="padding:12px;">👀 Reveal Partner's Answer</button>
+          </div>
+          <div id="myAnswerView" style="margin-top:10px;font-size:.95rem;line-height:1.5;"></div>
+          <div id="partnerAnswerView" style="margin-top:8px;font-size:.95rem;line-height:1.5;"></div>
+          <small style="color:var(--muted);">Answers sync live in a Live Room. Partner's answer reveals after you send yours (or tap Reveal). Saved in Settings → Our Answers.</small>
+        </div>
         <div class="reaction-bar" aria-label="Send a reaction to your partner">
           <button data-reaction="❤️" title="Send love">❤️</button>
           <button data-reaction="🔥" title="Send heat">🔥</button>
@@ -940,7 +956,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "2.6.0";
+    const APP_VERSION = "2.7.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -1174,7 +1190,8 @@
       playDays: [],
       christian: false,
       versionMode: "standard",
-      lastCheckIn: ""
+      lastCheckIn: "",
+      answers: {}
     };
 
     let state = loadState();
@@ -1199,6 +1216,7 @@
           favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
           history: Array.isArray(parsed.history) ? parsed.history : [],
           playDays: Array.isArray(parsed.playDays) ? parsed.playDays : [],
+          answers: (parsed.answers && typeof parsed.answers==="object") ? parsed.answers : {},
           versionMode: ["standard","christian","mixture"].includes(parsed.versionMode) ? parsed.versionMode : (parsed.christian ? "mixture" : "standard")
         };
       } catch (e) {
@@ -1299,6 +1317,7 @@
       tipEl.textContent = card.tip || "";
       metaEl.textContent = `Vibe: ${card.vibe.charAt(0).toUpperCase() + card.vibe.slice(1)}`;
       counterEl.textContent = `Card ${currentIndex + 1} of ${deckQueue.length}`;
+      if(typeof renderAnswers==="function") renderAnswers();
       const fb=document.getElementById("favBtn"); if(fb&&deckQueue[currentIndex]) fb.textContent=state.favorites.includes(deckQueue[currentIndex].id)?"⭐ Favorited":"⭐ Favorite";
       const pb=document.getElementById("progressBar"); if(pb) pb.style.width = Math.round(((currentIndex+1)/deckQueue.length)*100)+"%";
 
@@ -1417,6 +1436,38 @@
       while(state.playDays.includes(d.toISOString().slice(0,10))){ streak++; d.setDate(d.getDate()-1); }
       el.textContent = streak>0 ? ("🔥 "+streak+"-day Together streak • "+state.playDays.length+" days played total") : "Play a card today to start your streak 🔥";
     }
+
+    let answerRevealedFor = "";
+    function escHtml(s){ return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+    function renderAnswers(){
+      const card=deckQueue[currentIndex];
+      const mine=document.getElementById("myAnswerView");
+      const theirs=document.getElementById("partnerAnswerView");
+      const list=document.getElementById("answersList");
+      if(list){
+        const ids=Object.keys(state.answers||{});
+        list.innerHTML = ids.length ? ids.slice().reverse().map(cid=>{
+          const c=allCards().find(x=>x.id===cid); const a=state.answers[cid]||{};
+          return '<div class="fav-item"><strong>'+escHtml(c?c.prompt:cid)+'</strong>'
+            +(a.A?'<br>💬 '+escHtml(state.partnerA)+': '+escHtml(a.A.text):'')
+            +(a.B?'<br>💬 '+escHtml(state.partnerB)+': '+escHtml(a.B.text):'')+'</div>';
+        }).join("") : "No answers yet — answer a card on the Game screen.";
+      }
+      if(!card||!mine||!theirs) return;
+      const a=(state.answers||{})[card.id]||{};
+      const myKey=myIdentity, theirKey=myIdentity==="A"?"B":"A";
+      mine.innerHTML = a[myKey] ? "<strong>💬 You ("+escHtml(myName())+"):</strong> "+escHtml(a[myKey].text) : "";
+      if(a[theirKey]){
+        const show = !!a[myKey] || answerRevealedFor===card.id;
+        theirs.innerHTML = show
+          ? "<strong>💬 "+escHtml(partnerName())+":</strong> "+escHtml(a[theirKey].text)
+          : "🔒 <em>"+escHtml(partnerName())+" answered — send your answer to reveal theirs.</em>";
+      } else {
+        theirs.innerHTML = activeRoomCode ? "<em>Waiting for "+escHtml(partnerName())+"'s answer…</em>" : "";
+      }
+      const inp=document.getElementById("answerInput");
+      if(inp && document.activeElement!==inp) inp.value = a[myKey] ? a[myKey].text : "";
+    }
     // Supabase Live Room Sync
     function generateRoomCode() {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -1486,6 +1537,7 @@
       else if (ev.type === "answered") { chime(); showPartnerNotification("Together ❤️", who + " answered — next card is up"); }
       else if (ev.type === "passed") showPartnerNotification("Together ❤️", who + " passed that card");
       else if (ev.type === "reaction") { showPartnerNotification("Together ❤️", who + " sent you " + (ev.emoji||"❤️")); floatHearts(ev.emoji); chime(); }
+      else if (ev.type === "answer") { chime(); floatHearts("💬"); showPartnerNotification("Together 💬", who + " answered this card — read it under the card"); }
       else if (ev.type === "mood") { showPartnerNotification("Together ❤️", who + "'s mood: " + (ev.mood||"")); chime(); }
     }
     function getSharedPayload() {
@@ -1497,6 +1549,7 @@
         balancedFlow: state.balancedFlow,
         includeDesire: state.includeDesire,
         versionMode: state.versionMode,
+        answers: state.answers,
         playedCount: state.playedCount,
         passedCount: state.passedCount,
         currentLead: state.currentLead,
@@ -1532,6 +1585,11 @@
       if (remote.vibeFilter) state.vibeFilter = remote.vibeFilter;
       if (typeof remote.balancedFlow === "boolean") state.balancedFlow = remote.balancedFlow;
       if (typeof remote.includeDesire === "boolean") state.includeDesire = remote.includeDesire;
+      if (remote.answers && typeof remote.answers==="object") {
+        Object.keys(remote.answers).forEach(cid=>{
+          state.answers[cid]=Object.assign({}, state.answers[cid]||{}, remote.answers[cid]);
+        });
+      }
       if (["standard","christian","mixture"].includes(remote.versionMode)) { state.versionMode=remote.versionMode; state.christian=remote.versionMode!=="standard"; }
       if (typeof remote.playedCount === "number") state.playedCount = remote.playedCount;
       if (typeof remote.passedCount === "number") state.passedCount = remote.passedCount;
@@ -1935,6 +1993,23 @@
       });
 
       document.getElementById("nextCardBtn").addEventListener("click", () => advanceCard(false));
+      document.getElementById("submitAnswerBtn").addEventListener("click",()=>{
+        const card=deckQueue[currentIndex]; if(!card) return;
+        const text=document.getElementById("answerInput").value.trim();
+        if(!text){ alert("Type your answer first ❤️"); return; }
+        if(!state.answers) state.answers={};
+        if(!state.answers[card.id]) state.answers[card.id]={};
+        state.answers[card.id][myIdentity]={text, at:new Date().toISOString()};
+        saveState(); renderAnswers(); markPlayedToday();
+        pendingEvent=makeEvent("answer",{});
+        pushRoomState();
+        showPartnerNotification("Together 💬", activeRoomCode ? "Answer sent to "+partnerName()+" ❤️" : "Answer saved. Join a Live Room so "+partnerName()+" can read it on their phone.");
+      });
+      document.getElementById("revealAnswerBtn").addEventListener("click",()=>{
+        const card=deckQueue[currentIndex]; if(!card) return;
+        answerRevealedFor=card.id; renderAnswers();
+      });
+
       const llb=document.getElementById("loveLangBtn");
       if(llb) llb.addEventListener("click",()=>{
         deckQueue=BASE_CARDS.filter(c=>c.deck==="Love Languages"); currentIndex=0;
