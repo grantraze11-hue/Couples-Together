@@ -596,6 +596,36 @@
     .answer-lit{border-color:#ff5c8a !important;box-shadow:0 0 0 2px rgba(255,92,138,.55),0 0 28px rgba(255,92,138,.55);animation:answerPulse 1.6s ease-in-out infinite}
     @keyframes answerPulse{0%,100%{box-shadow:0 0 0 2px rgba(255,92,138,.45),0 0 18px rgba(255,92,138,.4)}50%{box-shadow:0 0 0 3px rgba(255,92,138,.85),0 0 36px rgba(255,92,138,.75)}}
     .reveal-lit{background:linear-gradient(135deg,#ff5c8a,#a855f7) !important;color:#fff !important;font-weight:800}
+  
+    /* v5 polished app feel */
+    body{background:linear-gradient(180deg,#fff5f7 0%,#fdf2ff 45%,#eef6ff 100%) !important;color:#2b2135;}
+    .panel,.onboard-card{border-radius:24px !important;box-shadow:0 12px 40px rgba(168,85,247,.14) !important;border:1px solid rgba(255,92,138,.18) !important;background:rgba(255,255,255,.92) !important;}
+    .btn{border-radius:999px !important;font-weight:700;}
+    .btn-primary{background:linear-gradient(135deg,#ff5c8a,#a855f7) !important;color:#fff !important;border:none !important;box-shadow:0 8px 24px rgba(255,92,138,.35);}
+    .input,select.input,textarea.input{border-radius:16px !important;padding:13px 15px !important;border:1.5px solid #f3c6d8 !important;background:#fff !important;color:#2b2135 !important;}
+    .topbar{backdrop-filter:blur(14px);background:rgba(255,255,255,.82) !important;border-radius:0 0 24px 24px;box-shadow:0 6px 24px rgba(168,85,247,.12);}
+    .view-tabs{display:none !important;}
+    .bottom-nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:6px;padding:8px;border-radius:26px;background:rgba(255,255,255,.94);box-shadow:0 16px 44px rgba(43,33,53,.22);border:1px solid rgba(255,92,138,.2);backdrop-filter:blur(16px);}
+    .bottom-nav button{flex:1;border:none;background:transparent;border-radius:20px;padding:9px 4px;font-size:.78rem;font-weight:800;color:#8a7a96;cursor:pointer;}
+    .bottom-nav button .nav-ico{display:block;font-size:1.25rem;line-height:1.15;}
+    .bottom-nav button.active{background:linear-gradient(135deg,#ffe3ee,#f1e4ff);color:#c2185b;}
+    .workspace{padding-bottom:110px !important;}
+    .home-hero{text-align:center;padding:26px 18px 8px;}
+    .couple-avatars{display:flex;justify-content:center;align-items:center;gap:0;margin:10px 0;}
+    .avatar-circle{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:900;color:#fff;border:4px solid #fff;box-shadow:0 12px 30px rgba(0,0,0,.18);}
+    .avatar-a{background:linear-gradient(135deg,#ff5c8a,#ff8fab);}
+    .avatar-b{background:linear-gradient(135deg,#a855f7,#7c6cf0);margin-left:-18px;}
+    .heart-between{font-size:1.7rem;margin:0 -6px;z-index:2;filter:drop-shadow(0 4px 10px rgba(255,92,138,.5));}
+    .days-big{font-size:2.6rem;font-weight:900;background:linear-gradient(135deg,#ff5c8a,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.05;}
+    .home-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0;}
+    .home-tile{border:none;border-radius:22px;padding:18px 12px;background:#fff;box-shadow:0 10px 28px rgba(168,85,247,.13);cursor:pointer;text-align:center;font-weight:800;color:#2b2135;}
+    .home-tile .tile-ico{font-size:1.9rem;display:block;margin-bottom:6px;}
+    .home-tile small{display:block;color:#8a7a96;font-weight:600;margin-top:3px;}
+    body[data-view="home"] .workspace{display:none !important;}
+    body[data-view="us"] .workspace{display:none !important;}
+    #homeView,#usView{display:none;max-width:760px;margin:0 auto;padding:8px 16px 120px;}
+    body[data-view="home"] #homeView{display:block;}
+    body[data-view="us"] #usView{display:block;}
   </style>
 </head>
 <body>
@@ -697,7 +727,51 @@
       <button id="setupTabBtn" class="view-tab" type="button">⚙️ Decks &amp; Settings</button>
     </nav>
 
-    <main class="workspace">
+    
+    <section id="homeView">
+      <div class="home-hero">
+        <div style="color:#8a7a96;font-weight:700;" id="homeGreeting">Welcome home</div>
+        <div class="couple-avatars"><div class="avatar-circle avatar-a" id="avatarA">D</div><div class="heart-between">❤️</div><div class="avatar-circle avatar-b" id="avatarB">L</div></div>
+        <div id="homeCoupleNames" style="font-size:1.35rem;font-weight:900;">DT &amp; Lauren</div>
+        <div class="days-big" id="daysTogether">— days</div>
+        <div style="color:#8a7a96;font-weight:600;">together, growing in love</div>
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <input id="togetherSince" type="date" class="input" style="width:auto;">
+          <button id="saveSinceBtn" class="btn btn-sm">💞 Set Our Date</button>
+        </div>
+      </div>
+      <div class="panel" style="padding:18px;margin-top:14px;">
+        <p class="panel-title">✨ Today Together</p>
+        <p id="homeDaily" style="margin-top:8px;line-height:1.55;"></p>
+        <p id="homePresence" style="margin-top:8px;color:#8a7a96;font-weight:700;"></p>
+      </div>
+      <div class="home-grid">
+        <button class="home-tile" id="tilePlay"><span class="tile-ico">🎴</span>Play Cards<small>Answer together, live</small></button>
+        <button class="home-tile" id="tileMissYou"><span class="tile-ico">💌</span>Miss You<small>Send a love surprise</small></button>
+        <button class="home-tile" id="tileCheckIn"><span class="tile-ico">🗓️</span>Weekly Check-In<small>Connect on purpose</small></button>
+        <button class="home-tile" id="tileFoundation"><span class="tile-ico">🪨</span>Solid Foundation<small>Built on Jesus</small></button>
+        <button class="home-tile" id="tileLoveLang"><span class="tile-ico">💝</span>Love Languages<small>Learn how they feel loved</small></button>
+        <button class="home-tile" id="tileDateNight"><span class="tile-ico">🌙</span>Date Night<small>Generate a plan</small></button>
+      </div>
+      <button id="homeInviteBtn" class="btn btn-primary" style="width:100%;padding:16px;font-size:1.05rem;">💌 Invite Partner — One-Tap Join</button>
+    </section>
+    <section id="usView">
+      <div class="home-hero"><div style="font-size:2rem;">💞</div><h2 style="margin:6px 0;">Us</h2><p style="color:#8a7a96;">Your story, answers, prayers and favorites — in one place.</p></div>
+      <div class="home-grid">
+        <button class="home-tile" id="tileAnswers"><span class="tile-ico">💬</span>Our Answers<small>Every card you both answered</small></button>
+        <button class="home-tile" id="tileJournal"><span class="tile-ico">🙏</span>Prayer Journal<small>Prayers &amp; gratitude</small></button>
+        <button class="home-tile" id="tileFavorites"><span class="tile-ico">⭐</span>Favorites<small>Cards you loved</small></button>
+        <button class="home-tile" id="tileAccount"><span class="tile-ico">🔐</span>Account &amp; Link<small>Phone, password, partner</small></button>
+      </div>
+      <div class="panel" style="padding:18px;"><p class="panel-title">🔥 Your Journey</p><p id="usStats" style="margin-top:8px;line-height:1.6;"></p></div>
+    </section>
+    <nav class="bottom-nav" aria-label="Main">
+      <button id="navHome"><span class="nav-ico">🏠</span>Home</button>
+      <button id="navPlay" class="active"><span class="nav-ico">🎴</span>Play</button>
+      <button id="navUs"><span class="nav-ico">💞</span>Us</button>
+      <button id="navSettings"><span class="nav-ico">⚙️</span>Settings</button>
+    </nav>
+<main class="workspace">
       <!-- SIDEBAR CONTROLS -->
       <aside class="panel">
         <div>
@@ -1027,7 +1101,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "4.0.0";
+    const APP_VERSION = "5.0.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -2774,12 +2848,57 @@
           submit.textContent="✅ Signed In"; }
       })();
     }
+
+    function renderHome(){
+      const a=document.getElementById("avatarA"), b=document.getElementById("avatarB");
+      if(a) a.textContent=(state.partnerA||"P").trim().charAt(0).toUpperCase();
+      if(b) b.textContent=(state.partnerB||"P").trim().charAt(0).toUpperCase();
+      const names=document.getElementById("homeCoupleNames"); if(names) names.textContent=state.partnerA+" & "+state.partnerB;
+      const greet=document.getElementById("homeGreeting"); const h=new Date().getHours();
+      if(greet) greet.textContent=(h<12?"Good morning":h<18?"Good afternoon":"Good evening")+", "+myName()+" ❤️";
+      const since=localStorage.getItem("together_since");
+      const days=document.getElementById("daysTogether");
+      if(days){ if(since){ const d=Math.max(0,Math.floor((Date.now()-new Date(since+"T00:00:00").getTime())/86400000)); days.textContent=d.toLocaleString()+" days"; } else days.textContent="Set your date ↓"; }
+      const inp=document.getElementById("togetherSince"); if(inp&&since) inp.value=since;
+      const daily=document.getElementById("homeDaily"); const banner=document.getElementById("dailyBanner");
+      if(daily&&banner) daily.innerHTML=banner.innerHTML||"Open Play and answer today's card together.";
+      const hp=document.getElementById("homePresence"); const pl=document.getElementById("presenceLine");
+      if(hp&&pl) hp.innerHTML=pl.innerHTML;
+      const stats=document.getElementById("usStats");
+      if(stats){ const ans=Object.keys(state.answers||{}).length; stats.innerHTML="🎴 Cards played: <strong>"+(state.playedCount||0)+"</strong><br>💬 Cards answered: <strong>"+ans+"</strong><br>⭐ Favorites: <strong>"+((state.favorites||[]).length)+"</strong><br>🙏 Journal entries: <strong>"+((state.journal||[]).length)+"</strong>"; }
+    }
+    window.renderHome=renderHome;
+    function wireHome(){
+      const nav={navHome:"home",navPlay:"game",navUs:"us",navSettings:"setup"};
+      Object.keys(nav).forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener("click",()=>{
+        const v=nav[id]; document.body.dataset.view=v;
+        Object.keys(nav).forEach(k=>document.getElementById(k).classList.toggle("active",k===id));
+        const gt=document.getElementById("gameTabBtn"), st=document.getElementById("setupTabBtn");
+        if(gt) gt.classList.toggle("active",v==="game"); if(st) st.classList.toggle("active",v==="setup");
+        renderHome(); window.scrollTo({top:0,behavior:"instant"});
+      });});
+      const go=(id,view)=>{const el=document.getElementById(id); if(el) el.addEventListener("click",()=>document.getElementById(view).click());};
+      go("tilePlay","navPlay"); go("tileAnswers","navSettings"); go("tileJournal","navSettings"); go("tileFavorites","navSettings"); go("tileAccount","navSettings");
+      const flow=(id,btnId)=>{const el=document.getElementById(id); if(el) el.addEventListener("click",()=>{document.getElementById("navSettings").click(); const b=document.getElementById(btnId); if(b) setTimeout(()=>b.click(),150);});};
+      flow("tileCheckIn","weeklyBtn"); flow("tileFoundation","foundationBtn"); flow("tileLoveLang","loveLangBtn"); flow("tileDateNight","dateNightBtn");
+      const miss=document.getElementById("tileMissYou");
+      if(miss) miss.addEventListener("click",async()=>{
+        pendingEvent=makeEvent("reaction",{emoji:"💌"}); floatEmoji("💌❤️💕");
+        if(activeRoomCode){ await pushRoomState(); showPartnerNotification("Together 💌","Miss-you sent to "+partnerName()+" ❤️"); }
+        else showPartnerNotification("Together 💌","Invite "+partnerName()+" first, then miss-you surprises land live.");
+      });
+      const inv=document.getElementById("homeInviteBtn"); if(inv) inv.addEventListener("click",()=>{const b=document.getElementById("inviteBtn"); if(b) b.click();});
+      const save=document.getElementById("saveSinceBtn");
+      if(save) save.addEventListener("click",()=>{const v=document.getElementById("togetherSince").value; if(v){localStorage.setItem("together_since",v); renderHome(); showPartnerNotification("Together 💞","Your date is saved — watch the days grow.");}});
+      renderHome();
+    }
     // Safe Boot
     try {
       setupPWA();
       wireEvents();
       wireAccount();
       wireAuthGate();
+      wireHome();
       applyLanguage(currentLang);
       ["langSelect","langSelectSettings"].forEach(id=>{const s=document.getElementById(id); if(s) s.addEventListener("change",()=>applyLanguage(s.value));});
       setupCardSwipeGestures();
