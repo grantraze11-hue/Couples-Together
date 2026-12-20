@@ -794,6 +794,11 @@
       <section class="stage-col">
         <div id="dailyBanner" class="daily-banner"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px;"><button id="inviteBtn" class="btn btn-primary btn-sm" style="flex:1;padding:12px;">💌 Invite Partner — One-Tap Join Link</button></div>
+        <div id="identityBar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
+          <span style="color:var(--muted);font-size:.85rem;">On this phone I am:</span>
+          <button id="iamABtnGame" class="btn btn-sm">Partner 1</button>
+          <button id="iamBBtnGame" class="btn btn-sm">Partner 2</button>
+        </div>
         <div id="presenceLine" style="color:var(--muted);font-size:.88rem;margin-bottom:2px;"></div>
         <div class="stage-meta">
           <span id="deckCounter">Card 1 of 1</span>
@@ -1000,7 +1005,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "3.6.0";
+    const APP_VERSION = "3.7.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -1576,7 +1581,7 @@
       }
       const title=box?box.querySelector(".panel-title"):null;
       if(title) title.textContent = partnerAnswered ? "💬✨ "+partnerName()+" Answered This Card!" : "💬 Answer This Card";
-      updateNextGate();
+      updateNextGate(); if(window.syncGameIdentity) window.syncGameIdentity();
       const inp=document.getElementById("answerInput");
       if(inp && document.activeElement!==inp) inp.value = a[myKey] ? a[myKey].text : "";
     }
@@ -2188,6 +2193,17 @@
       });
 
       document.getElementById("nextCardBtn").addEventListener("click", () => advanceCard(false));
+      function syncGameIdentity(){
+        const a=document.getElementById("iamABtnGame"), b=document.getElementById("iamBBtnGame");
+        if(a){ a.textContent=(myIdentity==="A"?"✓ ":"")+state.partnerA; a.classList.toggle("btn-primary",myIdentity==="A"); }
+        if(b){ b.textContent=(myIdentity==="B"?"✓ ":"")+state.partnerB; b.classList.toggle("btn-primary",myIdentity==="B"); }
+      }
+      window.syncGameIdentity=syncGameIdentity;
+      const ga=document.getElementById("iamABtnGame"), gb=document.getElementById("iamBBtnGame");
+      if(ga) ga.addEventListener("click",()=>{window.__identityPicked=true;myIdentity="A";localStorage.setItem("together_me","A");syncGameIdentity();renderAnswers();renderPresence();showPartnerNotification("Together","This phone is now "+state.partnerA+" ✓");});
+      if(gb) gb.addEventListener("click",()=>{window.__identityPicked=true;myIdentity="B";localStorage.setItem("together_me","B");syncGameIdentity();renderAnswers();renderPresence();showPartnerNotification("Together","This phone is now "+state.partnerB+" ✓");});
+      syncGameIdentity();
+
       document.getElementById("inviteBtn").addEventListener("click",async()=>{
         if(!activeRoomCode){
           showPartnerNotification("Together 💌","Creating your live room first…");
