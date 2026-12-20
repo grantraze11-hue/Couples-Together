@@ -746,12 +746,22 @@
           <p class="panel-title">💬 Our Answers</p>
           <div id="answersList" style="margin-top:6px;color:var(--muted);font-size:.93rem;line-height:1.55;">No answers yet — answer a card on the Game screen.</div>
         </div>
+        <div>
+          <p class="panel-title">🙏 Prayer &amp; Gratitude Journal</p>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+            <select id="journalType" class="input" style="flex:0 0 130px;"><option value="prayer">🙏 Prayer</option><option value="gratitude">💛 Gratitude</option></select>
+            <input id="journalInput" class="input" type="text" placeholder="Add a prayer request or gratitude..." style="flex:1;min-width:160px;" />
+            <button id="journalAddBtn" class="btn btn-sm btn-primary">Add</button>
+          </div>
+          <div id="journalList" style="margin-top:8px;color:var(--muted);font-size:.93rem;line-height:1.55;">No entries yet.</div>
+        </div>
         <button id="startGameBtn" class="btn btn-primary" style="width:100%;padding:15px;">▶ Start Game</button>
       </aside>
 
       <!-- CARD STAGE -->
       <section class="stage-col">
         <div id="dailyBanner" class="daily-banner"></div>
+        <div id="presenceLine" style="color:var(--muted);font-size:.88rem;margin-bottom:2px;"></div>
         <div class="stage-meta">
           <span id="deckCounter">Card 1 of 1</span>
           <span id="sessionStats">Played: 0 • Passed: 0</span>
@@ -957,7 +967,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "2.9.0";
+    const APP_VERSION = "3.0.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -1192,7 +1202,9 @@
       christian: false,
       versionMode: "standard",
       lastCheckIn: "",
-      answers: {}
+      answers: {},
+      journal: [],
+      answerReactions: {}
     };
 
     let state = loadState();
@@ -1218,6 +1230,8 @@
           history: Array.isArray(parsed.history) ? parsed.history : [],
           playDays: Array.isArray(parsed.playDays) ? parsed.playDays : [],
           answers: (parsed.answers && typeof parsed.answers==="object") ? parsed.answers : {},
+          journal: Array.isArray(parsed.journal) ? parsed.journal : [],
+          answerReactions: (parsed.answerReactions && typeof parsed.answerReactions==="object") ? parsed.answerReactions : {},
           versionMode: ["standard","christian","mixture"].includes(parsed.versionMode) ? parsed.versionMode : (parsed.christian ? "mixture" : "standard")
         };
       } catch (e) {
@@ -1293,6 +1307,30 @@
       if (!random) pushRoomState();
     }
 
+
+    const DECK_COLORS = {
+      "Connection":      ["#3b1d3a","#1f1226","#ff8fab"],
+      "Conversation":    ["#14324a","#0d1b2a","#7dd3fc"],
+      "Intimacy":        ["#4a1530","#260d1c","#f9a8d4"],
+      "Desire":          ["#4a0f14","#26080b","#fca5a5"],
+      "Past Experiences":["#3a2a12","#211806","#fcd34d"],
+      "Trauma & Healing":["#123a34","#081f1c","#6ee7b7"],
+      "Vibe & Ritual":   ["#2c1a4d","#170d2e","#c4b5fd"],
+      "Weekly Check-In": ["#123a4a","#081e28","#67e8f9"],
+      "Christian (KJV)": ["#3d2f08","#211a04","#fde68a"],
+      "Foundation Journey":["#2e2a12","#1a1808","#facc15"],
+      "Love Languages":  ["#4a1a2e","#280d1a","#fda4af"]
+    };
+    function applyDeckColor(card){
+      const el=document.getElementById("playCard"); if(!el||!card) return;
+      const c=DECK_COLORS[card.deck]||["#281e38","#1c1428","#fbcfe8"];
+      el.style.background="linear-gradient(160deg,"+c[0]+" 0%,"+c[1]+" 100%)";
+      el.style.borderColor=c[2]+"66";
+      el.style.boxShadow="0 18px 50px "+c[2]+"33";
+      const pill=document.getElementById("cardDeckLabel");
+      if(pill){ pill.style.background=c[2]+"2e"; pill.style.borderColor=c[2]+"80"; pill.style.color=c[2]; }
+      const pb=document.getElementById("progressBar"); if(pb) pb.style.background=c[2];
+    }
     function renderCard(autoSpin = true) {
       const promptEl = document.getElementById("cardPrompt");
       const tipEl = document.getElementById("cardTip");
@@ -1313,6 +1351,7 @@
       }
 
       const card = deckQueue[currentIndex];
+      applyDeckColor(card);
       deckEl.textContent = card.deck;
       promptEl.textContent = card.prompt;
       tipEl.textContent = card.tip || "";
@@ -1460,14 +1499,42 @@
       mine.innerHTML = a[myKey] ? "<strong>💬 You ("+escHtml(myName())+"):</strong> "+escHtml(a[myKey].text) : "";
       if(a[theirKey]){
         const show = !!a[myKey] || answerRevealedFor===card.id;
+        const reacts=(state.answerReactions||{})[card.id]||{};
         theirs.innerHTML = show
           ? "<strong>💬 "+escHtml(partnerName())+":</strong> "+escHtml(a[theirKey].text)
+            + ' <button id="answerHeartBtn" class="btn btn-sm" style="margin-left:6px;">'+(reacts[myKey]?"❤️ Loved":"🤍 Love this")+'</button>'
+            + (reacts[theirKey] ? ' <span>'+escHtml(reacts[theirKey])+' from '+escHtml(partnerName())+'</span>' : '')
           : "🔒 <em>"+escHtml(partnerName())+" answered — send your answer to reveal theirs.</em>";
       } else {
         theirs.innerHTML = activeRoomCode ? "<em>Waiting for "+escHtml(partnerName())+"'s answer…</em>" : "";
       }
       const inp=document.getElementById("answerInput");
       if(inp && document.activeElement!==inp) inp.value = a[myKey] ? a[myKey].text : "";
+    }
+
+    let presenceChannel=null, partnerOnline=false, partnerTypingUntil=0;
+    function renderPresence(){
+      const el=document.getElementById("presenceLine"); if(!el) return;
+      if(!activeRoomCode){ el.textContent=""; return; }
+      const typing = Date.now()<partnerTypingUntil;
+      el.innerHTML = partnerOnline
+        ? '🟢 <strong>'+escHtml(partnerName())+'</strong> is in the room'+(typing?' — <em>typing…</em>':'')
+        : '⚪ Waiting for <strong>'+escHtml(partnerName())+'</strong> to join room '+escHtml(activeRoomCode)+'…';
+    }
+    function setupPresence(code){
+      if(!sb) return;
+      if(presenceChannel) sb.removeChannel(presenceChannel);
+      presenceChannel=sb.channel("presence-"+code,{config:{presence:{key:myIdentity},broadcast:{self:false}}});
+      presenceChannel
+        .on("presence",{event:"sync"},()=>{
+          const st=presenceChannel.presenceState();
+          partnerOnline=Object.keys(st).some(k=>k!==myIdentity);
+          renderPresence();
+        })
+        .on("broadcast",{event:"typing"},(msg)=>{
+          if(msg.payload && msg.payload.by!==myIdentity){ partnerTypingUntil=Date.now()+3500; renderPresence(); setTimeout(renderPresence,3600); }
+        })
+        .subscribe(async(status)=>{ if(status==="SUBSCRIBED"){ await presenceChannel.track({by:myIdentity,name:myName(),at:new Date().toISOString()}); renderPresence(); } });
     }
     // Supabase Live Room Sync
     function generateRoomCode() {
@@ -1551,6 +1618,8 @@
         includeDesire: state.includeDesire,
         versionMode: state.versionMode,
         answers: state.answers,
+        journal: state.journal,
+        answerReactions: state.answerReactions,
         playedCount: state.playedCount,
         passedCount: state.passedCount,
         currentLead: state.currentLead,
@@ -1591,6 +1660,14 @@
           state.answers[cid]=Object.assign({}, state.answers[cid]||{}, remote.answers[cid]);
         });
       }
+      if (Array.isArray(remote.journal)) {
+        const byId={}; (state.journal||[]).concat(remote.journal).forEach(j=>{ if(j&&j.id) byId[j.id]=Object.assign({}, byId[j.id]||{}, j); });
+        state.journal=Object.values(byId).sort((a,b)=>(b.at||"").localeCompare(a.at||""));
+        if(typeof renderJournal==="function") renderJournal();
+      }
+      if (remote.answerReactions && typeof remote.answerReactions==="object") {
+        Object.keys(remote.answerReactions).forEach(cid=>{ state.answerReactions[cid]=Object.assign({}, state.answerReactions[cid]||{}, remote.answerReactions[cid]); });
+      }
       if (["standard","christian","mixture"].includes(remote.versionMode)) { state.versionMode=remote.versionMode; state.christian=remote.versionMode!=="standard"; }
       if (typeof remote.playedCount === "number") state.playedCount = remote.playedCount;
       if (typeof remote.passedCount === "number") state.passedCount = remote.passedCount;
@@ -1624,6 +1701,7 @@
       if (roomChannel) sb.removeChannel(roomChannel);
       activeRoomCode = code.toUpperCase().trim();
       localStorage.setItem('together_room', activeRoomCode);
+      setupPresence(activeRoomCode);
       updateRoomBadgeUI();
 
       roomChannel = sb
@@ -1729,6 +1807,7 @@
       roomChannel = null;
       activeRoomCode = null;
       localStorage.removeItem('together_room');
+      if(sb&&presenceChannel) sb.removeChannel(presenceChannel); presenceChannel=null; partnerOnline=false; renderPresence();
       updateRoomBadgeUI();
       const statusEl = document.getElementById("liveSyncStatus");
       statusEl.style.color = "var(--muted)";
@@ -2000,6 +2079,47 @@
       });
 
       document.getElementById("nextCardBtn").addEventListener("click", () => advanceCard(false));
+      document.addEventListener("click",(e)=>{
+        if(e.target && e.target.id==="answerHeartBtn"){
+          const card=deckQueue[currentIndex]; if(!card) return;
+          if(!state.answerReactions) state.answerReactions={};
+          if(!state.answerReactions[card.id]) state.answerReactions[card.id]={};
+          state.answerReactions[card.id][myIdentity]="❤️";
+          saveState(); renderAnswers(); floatHearts("❤️");
+          pendingEvent=makeEvent("reaction",{emoji:"❤️"}); pushRoomState();
+        }
+      });
+      function renderJournal(){
+        const el=document.getElementById("journalList"); if(!el) return;
+        if(!state.journal || !state.journal.length){ el.textContent="No entries yet."; return; }
+        el.innerHTML=state.journal.map(j=>'<div class="fav-item">'+(j.type==="gratitude"?"💛":"🙏")+' '+escHtml(j.text)
+          +' <small>— '+escHtml(j.byName||"")+'</small>'
+          +(j.type==="prayer" ? (j.answered ? ' <strong style="color:#6ee7b7;">✓ Answered</strong>' : ' <button class="btn btn-sm" data-journal-answered="'+j.id+'">Mark Answered</button>') : '')
+          +'</div>').join("");
+      }
+      window.renderJournal=renderJournal;
+      document.getElementById("journalAddBtn").addEventListener("click",()=>{
+        const inp=document.getElementById("journalInput"); const text=inp.value.trim(); if(!text) return;
+        const type=document.getElementById("journalType").value;
+        state.journal.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),type,text,by:myIdentity,byName:myName(),at:new Date().toISOString(),answered:false});
+        inp.value=""; saveState(); renderJournal();
+        pendingEvent=makeEvent("mood",{mood:(type==="gratitude"?"💛 added a gratitude":"🙏 added a prayer request")});
+        pushRoomState();
+      });
+      document.addEventListener("click",(e)=>{
+        const id=e.target && e.target.dataset ? e.target.dataset.journalAnswered : null;
+        if(!id) return;
+        const j=(state.journal||[]).find(x=>x.id===id); if(!j) return;
+        j.answered=true; saveState(); renderJournal(); floatHearts("🙏"); chime();
+        pendingEvent=makeEvent("mood",{mood:"🙏✨ a prayer was marked ANSWERED"}); pushRoomState();
+      });
+      renderJournal();
+
+      let typingThrottle=0;
+      document.getElementById("answerInput").addEventListener("input",()=>{
+        const now=Date.now(); if(now-typingThrottle<2000||!presenceChannel) return; typingThrottle=now;
+        try{ presenceChannel.send({type:"broadcast",event:"typing",payload:{by:myIdentity}}); }catch(_){}
+      });
       document.getElementById("submitAnswerBtn").addEventListener("click",async()=>{
         const card=deckQueue[currentIndex]; if(!card) return;
         const text=document.getElementById("answerInput").value.trim();
