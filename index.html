@@ -618,6 +618,16 @@
         </div>
       </div>
 
+
+      <div class="field">
+        <label>Choose Your Version</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;" id="versionPicker">
+          <button type="button" class="btn btn-sm" data-version="standard" style="flex:1;padding:12px;">💞 Standard</button>
+          <button type="button" class="btn btn-sm" data-version="christian" style="flex:1;padding:12px;">✝️ Christian (KJV)</button>
+          <button type="button" class="btn btn-sm" data-version="mixture" style="flex:1;padding:12px;">🕊️ Mixture of Both</button>
+        </div>
+        <small id="versionHint" style="color:var(--muted);display:block;margin-top:6px;"></small>
+      </div>
       <div class="field">
         <label for="pinInput">Couple PIN (4 digits — keeps your session private)</label>
         <input id="pinInput" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="e.g. 1234" />
@@ -698,14 +708,29 @@
           <div id="favList" style="margin-top:6px;color:var(--muted);font-size:.92rem;">No favorites yet — tap ⭐ Favorite on a card you love.</div>
         </div>
         <div id="streakBox" style="color:var(--muted);font-size:.92rem;"></div>
-        <div class="toggle-row">
-          <div><strong>✝️ Christian Version (KJV)</strong><small>Bible-based deck with King James verses for couples who want faith at the center</small></div>
-          <input id="christianToggle" class="switch" type="checkbox" />
+        <div>
+          <p class="panel-title">Your Version</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;" id="versionPickerSettings">
+            <button type="button" class="btn btn-sm" data-version="standard" style="flex:1;padding:11px;">💞 Standard</button>
+            <button type="button" class="btn btn-sm" data-version="christian" style="flex:1;padding:11px;">✝️ Christian (KJV)</button>
+            <button type="button" class="btn btn-sm" data-version="mixture" style="flex:1;padding:11px;">🕊️ Mixture</button>
+          </div>
+          <small style="color:var(--muted);">Standard = connection decks. Christian = Bible-based KJV only. Mixture = both woven together.</small>
         </div>
         <button id="weeklyBtn" class="btn" style="width:100%;padding:14px;">🗓️ Start Weekly Check-In</button>
         <small style="color:var(--muted);">A guided 8-question flow to learn how to connect deeper — gratitude, highs &amp; lows, needs, forgiveness, prayer, and one goal for the week.</small>
         <button id="foundationBtn" class="btn" style="width:100%;padding:14px;">🪨 Solid Foundation Journey (Jesus)</button>
         <small style="color:var(--muted);">A guided 7-step journey to discover your love for each other built on Christ — the Rock, prayer, the Word, forgiveness, serving, covenant, and blessing.</small>
+        <button id="loveLangBtn" class="btn" style="width:100%;padding:14px;">💝 Discover Your Love Languages</button>
+        <small style="color:var(--muted);">5 questions to learn how each of you best receives love — words, time, gifts, service, touch.</small>
+        <button id="dateNightBtn" class="btn" style="width:100%;padding:14px;">🌙 Date Night Generator</button>
+        <div id="dateNightBox" style="color:var(--muted);font-size:.95rem;"></div>
+        <div class="toggle-row"><div><strong>Large Text</strong><small>Easier reading</small></div><input id="largeTextToggle" class="switch" type="checkbox" /></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="installBtn" class="btn btn-sm" style="flex:1;">📲 Install App</button>
+          <button id="shareAppBtn" class="btn btn-sm" style="flex:1;">🔗 Share Together</button>
+          <button id="resetStatsBtn" class="btn btn-sm" style="flex:1;">Reset Session</button>
+        </div>
         <button id="startGameBtn" class="btn btn-primary" style="width:100%;padding:15px;">▶ Start Game</button>
       </aside>
 
@@ -904,7 +929,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "2.2.0";
+    const APP_VERSION = "2.4.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -937,7 +962,8 @@
       "Vibe & Ritual",
       "Weekly Check-In",
       "Christian (KJV)",
-      "Foundation Journey"
+      "Foundation Journey",
+      "Love Languages"
     ];
 
     const VIBES = ["all", "playful", "warm", "deep", "spicy", "heavy"];
@@ -1110,6 +1136,14 @@
       {id:"k39",deck:"Christian (KJV)",vibe:"deep",prompt:"✝️ \"For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you an expected end.\" — Jeremiah 29:11 (KJV). What future is God building for us?",tip:""},
       {id:"k40",deck:"Christian (KJV)",vibe:"warm",prompt:"✝️ \"Now faith is the substance of things hoped for, the evidence of things not seen.\" — Hebrews 11:1 (KJV). What are we believing God for together this year?",tip:"Say it out loud."}
     );
+
+    BASE_CARDS.push(
+      {id:"ll1",deck:"Love Languages",vibe:"warm",prompt:"💝 Love Languages 1/5 — Words of Affirmation: What words from your partner make you feel most loved? Say one to each other now.",tip:""},
+      {id:"ll2",deck:"Love Languages",vibe:"warm",prompt:"💝 2/5 — Quality Time: When do you feel closest — talking, doing something together, or just being near? Plan 30 phone-free minutes this week.",tip:""},
+      {id:"ll3",deck:"Love Languages",vibe:"warm",prompt:"💝 3/5 — Receiving Gifts: What small, thoughtful gift would mean the world to you? It is the thought that counts — name it.",tip:""},
+      {id:"ll4",deck:"Love Languages",vibe:"warm",prompt:"💝 4/5 — Acts of Service: What task could your partner take off your plate that would say 'I love you' loudest?",tip:""},
+      {id:"ll5",deck:"Love Languages",vibe:"warm",prompt:"💝 5/5 — Physical Touch: How do you most love to be touched outside the bedroom — hugs, hand-holding, back rubs? Rank your top two, then demonstrate.",tip:"Now each name your #1 love language."}
+    );
     const DEFAULT_STATE = {
       partnerA: "Partner 1",
       partnerB: "Partner 2",
@@ -1127,6 +1161,7 @@
       history: [],
       playDays: [],
       christian: false,
+      versionMode: "standard",
       lastCheckIn: ""
     };
 
@@ -1151,7 +1186,8 @@
           customCards: Array.isArray(parsed.customCards) ? parsed.customCards : [],
           favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
           history: Array.isArray(parsed.history) ? parsed.history : [],
-          playDays: Array.isArray(parsed.playDays) ? parsed.playDays : []
+          playDays: Array.isArray(parsed.playDays) ? parsed.playDays : [],
+          versionMode: ["standard","christian","mixture"].includes(parsed.versionMode) ? parsed.versionMode : (parsed.christian ? "mixture" : "standard")
         };
       } catch (e) {
         return { ...DEFAULT_STATE };
@@ -1182,8 +1218,9 @@
     function buildDeckQueue() {
       const filtered = allCards().filter((card) => {
         if (!state.includeDesire && card.deck === "Desire") return false;
-        if (card.deck === "Weekly Check-In" || card.deck === "Foundation Journey") return false;
-        if (card.deck === "Christian (KJV)" && !state.christian) return false;
+        if (card.deck === "Weekly Check-In" || card.deck === "Foundation Journey" || card.deck === "Love Languages") return false;
+        if (card.deck === "Christian (KJV)" && state.versionMode === "standard") return false;
+        if (state.versionMode === "christian" && card.deck !== "Christian (KJV)") return false;
         if (!state.activeDecks.includes(card.deck)) return false;
         if (state.vibeFilter !== "all" && card.vibe !== state.vibeFilter) return false;
         return true;
@@ -1285,8 +1322,9 @@
       deckWrap.innerHTML = "";
       DECKS.forEach((deck) => {
         if (deck === "Desire" && !state.includeDesire) return;
-        if (deck === "Weekly Check-In" || deck === "Foundation Journey") return;
-        if (deck === "Christian (KJV)" && !state.christian) return;
+        if (deck === "Weekly Check-In" || deck === "Foundation Journey" || deck === "Love Languages") return;
+        if (deck === "Christian (KJV)" && state.versionMode === "standard") return;
+        if (state.versionMode === "christian" && deck !== "Christian (KJV)") return;
         const btn = document.createElement("button");
         btn.className = "chip" + (state.activeDecks.includes(deck) ? " active" : "");
         btn.textContent = deck;
@@ -1346,10 +1384,10 @@
     function renderDaily(){
       const el=document.getElementById("dailyBanner"); if(!el) return;
       const day=Math.floor(Date.now()/86400000);
-      const pool = state.christian ? BASE_CARDS.filter(c=>c.deck==="Christian (KJV)") : BASE_CARDS.filter(c=>c.deck!=="Weekly Check-In"&&c.deck!=="Christian (KJV)");
+      const pool = state.versionMode==="christian" ? BASE_CARDS.filter(c=>c.deck==="Christian (KJV)") : state.versionMode==="mixture" ? BASE_CARDS.filter(c=>c.deck!=="Weekly Check-In"&&c.deck!=="Foundation Journey") : BASE_CARDS.filter(c=>c.deck!=="Weekly Check-In"&&c.deck!=="Foundation Journey"&&c.deck!=="Christian (KJV)");
       const card=pool[day % pool.length];
       const sunday = new Date().getDay()===0;
-      el.innerHTML="<strong>"+(state.christian?"✝️ Verse & prompt of the day":"✨ Today's Together prompt")+"</strong><br>"+card.prompt+(sunday?'<br><br>🗓️ <strong>It is Sunday — Weekly Check-In day.</strong> Find it in Decks & Settings.':"");
+      el.innerHTML="<strong>"+(state.versionMode!=="standard"?"✝️ Verse & prompt of the day":"✨ Today's Together prompt")+"</strong><br>"+card.prompt+(sunday?'<br><br>🗓️ <strong>It is Sunday — Weekly Check-In day.</strong> Find it in Decks & Settings.':"");
     }
     function renderFavorites(){
       const el=document.getElementById("favList"); if(!el) return;
@@ -1446,6 +1484,7 @@
         vibeFilter: state.vibeFilter,
         balancedFlow: state.balancedFlow,
         includeDesire: state.includeDesire,
+        versionMode: state.versionMode,
         playedCount: state.playedCount,
         passedCount: state.passedCount,
         currentLead: state.currentLead,
@@ -1481,6 +1520,7 @@
       if (remote.vibeFilter) state.vibeFilter = remote.vibeFilter;
       if (typeof remote.balancedFlow === "boolean") state.balancedFlow = remote.balancedFlow;
       if (typeof remote.includeDesire === "boolean") state.includeDesire = remote.includeDesire;
+      if (["standard","christian","mixture"].includes(remote.versionMode)) { state.versionMode=remote.versionMode; state.christian=remote.versionMode!=="standard"; }
       if (typeof remote.playedCount === "number") state.playedCount = remote.playedCount;
       if (typeof remote.passedCount === "number") state.passedCount = remote.passedCount;
       if (remote.currentLead) state.currentLead = remote.currentLead;
@@ -1871,9 +1911,48 @@
       });
 
       document.getElementById("nextCardBtn").addEventListener("click", () => advanceCard(false));
+      const llb=document.getElementById("loveLangBtn");
+      if(llb) llb.addEventListener("click",()=>{
+        deckQueue=BASE_CARDS.filter(c=>c.deck==="Love Languages"); currentIndex=0;
+        document.getElementById("gameTabBtn").click(); renderCard(false);
+        pendingEvent=makeEvent("mood",{mood:"💝 started Love Languages discovery"}); pushRoomState();
+      });
+      const dnb=document.getElementById("dateNightBtn");
+      if(dnb) dnb.addEventListener("click",()=>{
+        const food=["cook a new recipe together","order your favorite takeout, candlelight","breakfast for dinner in pajamas","picnic on the living-room floor","dessert-only date run"];
+        const act=["slow-dance playlist + Together cards","movie you both loved as kids","walk and talk, phones home","board game loser does dishes","stargaze with hot cocoa/coffee","write each other a love note, read aloud"];
+        const twist=["no phones all night","dress up like a first date","each pick one song for the other","end with the Solid Foundation Journey","end with Weekly Check-In + blessing"];
+        const pick=a=>a[Math.floor(Math.random()*a.length)];
+        const plan="🌙 <strong>Date Night:</strong> "+pick(food)+" → "+pick(act)+" → twist: "+pick(twist)+".";
+        document.getElementById("dateNightBox").innerHTML=plan;
+        pendingEvent=makeEvent("mood",{mood:"🌙 generated a date night plan"}); pushRoomState();
+      });
+      const ltt=document.getElementById("largeTextToggle");
+      if(ltt) ltt.addEventListener("change",()=>{ document.body.style.fontSize=ltt.checked?"118%":""; localStorage.setItem("together_large_text",ltt.checked?"1":""); });
+      if(localStorage.getItem("together_large_text")==="1" && ltt){ ltt.checked=true; document.body.style.fontSize="118%"; }
+      let deferredInstall=null;
+      window.addEventListener("beforeinstallprompt",(e)=>{ e.preventDefault(); deferredInstall=e; });
+      const ib=document.getElementById("installBtn");
+      if(ib) ib.addEventListener("click",async()=>{
+        if(deferredInstall){ deferredInstall.prompt(); deferredInstall=null; }
+        else alert("To install: open this page in Chrome/Safari, tap the menu (⋮ or Share), then 'Install app' / 'Add to Home Screen'.");
+      });
+      const sab=document.getElementById("shareAppBtn");
+      if(sab) sab.addEventListener("click",async()=>{
+        const url=location.origin+location.pathname;
+        const text="Together ❤️ — a couples connection game. Choose Standard, Christian (KJV), or a mixture: "+url;
+        try{ if(navigator.share){ await navigator.share({title:"Together",text,url}); return; } }catch(_){}
+        try{ await navigator.clipboard.writeText(text); alert("Link copied — share it with a couple you love."); }catch(_){}
+      });
+      const rsb=document.getElementById("resetStatsBtn");
+      if(rsb) rsb.addEventListener("click",()=>{
+        if(!confirm("Reset played/passed counts for a fresh session?")) return;
+        state.playedCount=0; state.passedCount=0; state.history=[]; saveState(); renderCard(false); pushRoomState();
+      });
+
       const fb2=document.getElementById("foundationBtn");
       if(fb2) fb2.addEventListener("click",()=>{
-        if(!state.christian){ state.christian=true; const ct=document.getElementById("christianToggle"); if(ct) ct.checked=true; if(!state.activeDecks.includes("Christian (KJV)")) state.activeDecks.push("Christian (KJV)"); saveState(); renderFilters(); renderDaily(); }
+        if(state.versionMode==="standard" && window.__setVersion) window.__setVersion("mixture", false);
         deckQueue=BASE_CARDS.filter(c=>c.deck==="Foundation Journey");
         currentIndex=0;
         document.getElementById("gameTabBtn").click();
@@ -1883,13 +1962,25 @@
         showPartnerNotification("Together 🪨","Solid Foundation Journey started — built on the Rock.");
       });
 
-      const ct=document.getElementById("christianToggle");
-      if(ct){ ct.checked=!!state.christian; ct.addEventListener("change",()=>{
-        state.christian=ct.checked;
-        if(ct.checked && !state.activeDecks.includes("Christian (KJV)")) state.activeDecks.push("Christian (KJV)");
-        saveState(); renderFilters(); buildDeckQueue(); renderCard(true); renderDaily(); pushRoomState();
-        showPartnerNotification("Together ✝️", ct.checked ? "Christian (KJV) version is ON — Bible-based deck added." : "Christian version is off.");
-      });}
+      function setVersion(mode, announce){
+        state.versionMode=mode;
+        state.christian = mode!=="standard";
+        if(mode!=="standard" && !state.activeDecks.includes("Christian (KJV)")) state.activeDecks.push("Christian (KJV)");
+        saveState();
+        document.querySelectorAll("[data-version]").forEach(b=>{
+          const on=b.dataset.version===mode;
+          b.style.outline=on?"2px solid #ff5c8a":"none";
+          b.style.fontWeight=on?"700":"400";
+          b.textContent=(on?"✓ ":"")+b.textContent.replace(/^✓ /,"");
+        });
+        const hint=document.getElementById("versionHint");
+        if(hint) hint.textContent = mode==="christian" ? "✝️ Bible-based KJV cards only, plus Weekly Check-In & Solid Foundation Journey." : mode==="mixture" ? "🕊️ Standard connection decks woven together with Christian (KJV) cards." : "💞 Connection, conversation, intimacy & fun decks.";
+        renderFilters(); buildDeckQueue(); renderCard(true); renderDaily();
+        if(announce){ pushRoomState(); showPartnerNotification("Together", "Version: "+(mode==="christian"?"✝️ Christian (KJV)":mode==="mixture"?"🕊️ Mixture of Both":"💞 Standard")); }
+      }
+      window.__setVersion=setVersion;
+      document.querySelectorAll("[data-version]").forEach(b=>b.addEventListener("click",()=>setVersion(b.dataset.version, true)));
+      setVersion(state.versionMode||"standard", false);
       const wb=document.getElementById("weeklyBtn");
       if(wb) wb.addEventListener("click",()=>{
         deckQueue=BASE_CARDS.filter(c=>c.deck==="Weekly Check-In");
