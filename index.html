@@ -800,7 +800,7 @@
         
         <div id="answerBox" style="margin-top:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px;">
           <p class="panel-title" style="margin:0 0 8px;">💬 Answer This Card</p>
-          <textarea id="answerInput" class="input" rows="3" placeholder="Type your answer here... your partner will read it on their phone"></textarea>
+          <textarea id="answerInput" class="input" rows="3" placeholder="Type your real answer here — no \"I don't know\" ❤️ Your partner will read it on their phone"></textarea>
           <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
             <button id="submitAnswerBtn" class="btn btn-primary btn-sm" style="flex:1;padding:12px;">Send Answer ❤️</button>
             <button id="revealAnswerBtn" class="btn btn-sm" style="padding:12px;">👀 Reveal Partner's Answer</button>
@@ -956,7 +956,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "2.7.0";
+    const APP_VERSION = "2.8.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -1997,6 +1997,13 @@
         const card=deckQueue[currentIndex]; if(!card) return;
         const text=document.getElementById("answerInput").value.trim();
         if(!text){ alert("Type your answer first ❤️"); return; }
+        const norm=text.toLowerCase().replace(/[^a-z ]/g,"").replace(/\s+/g," ").trim();
+        const lazy=["idk","i dont know","i do not know","dunno","no idea","nothing","na","n a","pass","skip","whatever","idc","i dont care","not sure","unsure","hmm","ok","yes","no","maybe","same","ditto"];
+        if(lazy.includes(norm) || norm.split(" ").length < 3){
+          alert("❤️ No \"I don't know\" answers — your partner deserves your real heart. Take a breath, dig a little deeper, and write at least a full sentence. Even \"I'm still figuring this out, but here's what I feel...\" counts.");
+          document.getElementById("answerInput").focus();
+          return;
+        }
         if(!state.answers) state.answers={};
         if(!state.answers[card.id]) state.answers[card.id]={};
         state.answers[card.id][myIdentity]={text, at:new Date().toISOString()};
