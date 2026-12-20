@@ -967,7 +967,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "3.0.0";
+    const APP_VERSION = "3.1.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -1304,7 +1304,7 @@
         state.currentLead = state.currentLead === "A" ? "B" : "A";
       }
       updateTurnDisplay();
-      if (!random) pushRoomState();
+      if (!random) pushRoomState(true);
     }
 
 
@@ -1385,7 +1385,7 @@
       }
       renderCard(true);
       pendingEvent = makeEvent(isPass ? "passed" : "answered");
-      pushRoomState();
+      pushRoomState(true);
     }
 
     function renderFilters() {
@@ -1411,7 +1411,7 @@
           renderFilters();
           buildDeckQueue();
           renderCard(true);
-          pushRoomState();
+          pushRoomState(true);
         });
         deckWrap.appendChild(btn);
       });
@@ -1428,7 +1428,7 @@
           renderFilters();
           buildDeckQueue();
           renderCard(true);
-          pushRoomState();
+          pushRoomState(true);
         });
         vibeWrap.appendChild(btn);
       });
@@ -1529,6 +1529,11 @@
         .on("presence",{event:"sync"},()=>{
           const st=presenceChannel.presenceState();
           partnerOnline=Object.keys(st).some(k=>k!==myIdentity);
+          if(st[myIdentity] && st[myIdentity].length>1 && !partnerOnline){
+            const el=document.getElementById("presenceLine");
+            if(el) el.innerHTML='⚠️ Both phones are set as <strong>'+escHtml(myName())+'</strong> — one of you open Live Sync and tap the other name so cards & answers sync right.';
+            return;
+          }
           renderPresence();
         })
         .on("broadcast",{event:"typing"},(msg)=>{
@@ -1630,12 +1635,28 @@
       };
     }
 
-    async function pushRoomState() {
+    async function pushRoomState(authoritative) {
       if (!sb || !activeRoomCode || applyingRemote) return;
       try {
+        let payload = getSharedPayload();
+        if (!authoritative) {
+          // Preserve the room's exact card/queue/position — only the person
+          // advancing a card or changing settings may move the deck.
+          try {
+            const { data } = await sb.from("rooms").select("state").eq("code", activeRoomCode).single();
+            const s = data && data.state;
+            if (s) {
+              ["partnerA","partnerB","activeDecks","vibeFilter","balancedFlow","includeDesire","versionMode","playedCount","passedCount","currentLead","currentCard","queueIds","currentIndex"].forEach(k=>{
+                if (s[k] !== undefined) payload[k] = s[k];
+              });
+              if (s.answers) { payload.answers = payload.answers || {}; Object.keys(s.answers).forEach(cid=>{ payload.answers[cid]=Object.assign({}, s.answers[cid], payload.answers[cid]||{}); }); }
+              if (Array.isArray(s.journal)) { const byId={}; s.journal.concat(payload.journal||[]).forEach(j=>{ if(j&&j.id) byId[j.id]=Object.assign({}, byId[j.id]||{}, j); }); payload.journal=Object.values(byId); }
+            }
+          } catch(_){}
+        }
         await sb.from("rooms").upsert({
           code: activeRoomCode,
-          state: getSharedPayload(),
+          state: payload,
           updated_at: new Date().toISOString()
         });
       } catch (e) {
@@ -1733,7 +1754,7 @@
         showPartnerNotification("Together ❤️", verb+" live room "+code+" — you're in! Cards sync with your partner in real time.");
       }, 600);
     }
-    async function createLiveRoom() { ensureNotifications();
+    async function createLiveRoom() { ensureNotifications(); if(!window.__identityPicked){myIdentity='A';localStorage.setItem('together_me','A');}
       const statusEl = document.getElementById("liveSyncStatus");
       if (!sb) {
         statusEl.style.color = "var(--danger)";
@@ -1761,7 +1782,7 @@
       enterLiveRoom(code, "Created");
     }
 
-    async function joinLiveRoom(rawCode) { ensureNotifications(); if(!localStorage.getItem('together_me')){myIdentity='B';localStorage.setItem('together_me','B');}
+    async function joinLiveRoom(rawCode) { ensureNotifications(); if(!window.__identityPicked){myIdentity='B';localStorage.setItem('together_me','B');}
       const statusEl = document.getElementById("liveSyncStatus");
       if (!sb) {
         statusEl.style.color = "var(--danger)";
@@ -2009,6 +2030,8 @@
             const data = await res.json();
             if (data && data.version && data.version !== APP_VERSION) {
               document.getElementById("updateToast").classList.remove("hidden");
+              const inp=document.getElementById("answerInput");
+              if(!inp || !inp.value.trim()) setTimeout(applyAppUpdate, 2500);
             }
           } catch (_) {}
         };
@@ -2159,7 +2182,7 @@
       if(llb) llb.addEventListener("click",()=>{
         deckQueue=BASE_CARDS.filter(c=>c.deck==="Love Languages"); currentIndex=0;
         document.getElementById("gameTabBtn").click(); renderCard(false);
-        pendingEvent=makeEvent("mood",{mood:"💝 started Love Languages discovery"}); pushRoomState();
+        pendingEvent=makeEvent("mood",{mood:"💝 started Love Languages discovery"}); pushRoomState(true);
       });
       const dnb=document.getElementById("dateNightBtn");
       if(dnb) dnb.addEventListener("click",()=>{
@@ -2191,7 +2214,7 @@
       const rsb=document.getElementById("resetStatsBtn");
       if(rsb) rsb.addEventListener("click",()=>{
         if(!confirm("Reset played/passed counts for a fresh session?")) return;
-        state.playedCount=0; state.passedCount=0; state.history=[]; saveState(); renderCard(false); pushRoomState();
+        state.playedCount=0; state.passedCount=0; state.history=[]; saveState(); renderCard(false); pushRoomState(true);
       });
 
       const fb2=document.getElementById("foundationBtn");
@@ -2202,7 +2225,7 @@
         document.getElementById("gameTabBtn").click();
         renderCard(false);
         pendingEvent=makeEvent("mood",{mood:"🪨 started the Solid Foundation Journey"});
-        pushRoomState();
+        pushRoomState(true);
         showPartnerNotification("Together 🪨","Solid Foundation Journey started — built on the Rock.");
       });
 
@@ -2220,7 +2243,7 @@
         const hint=document.getElementById("versionHint");
         if(hint) hint.textContent = mode==="christian" ? "✝️ Bible-based KJV cards only, plus Weekly Check-In & Solid Foundation Journey." : mode==="mixture" ? "🕊️ Standard connection decks woven together with Christian (KJV) cards." : "💞 Connection, conversation, intimacy & fun decks.";
         renderFilters(); buildDeckQueue(); renderCard(true); renderDaily();
-        if(announce){ pushRoomState(); showPartnerNotification("Together", "Version: "+(mode==="christian"?"✝️ Christian (KJV)":mode==="mixture"?"🕊️ Mixture of Both":"💞 Standard")); }
+        if(announce){ pushRoomState(true); showPartnerNotification("Together", "Version: "+(mode==="christian"?"✝️ Christian (KJV)":mode==="mixture"?"🕊️ Mixture of Both":"💞 Standard")); }
       }
       window.__setVersion=setVersion;
       document.querySelectorAll("[data-version]").forEach(b=>b.addEventListener("click",()=>setVersion(b.dataset.version, true)));
@@ -2233,7 +2256,7 @@
         document.getElementById("gameTabBtn").click();
         renderCard(false);
         pendingEvent=makeEvent("mood",{mood:"🗓️ started the Weekly Check-In"});
-        pushRoomState();
+        pushRoomState(true);
         showPartnerNotification("Together 🗓️","Weekly Check-In started — 8 questions, take your time with each one.");
       });
 
@@ -2247,7 +2270,7 @@
         const last=state.history.pop(); if(!last) return;
         if(last.isPass) state.passedCount=Math.max(0,state.passedCount-1); else state.playedCount=Math.max(0,state.playedCount-1);
         currentIndex=Math.min(last.index, deckQueue.length-1);
-        saveState(); renderCard(false); pushRoomState();
+        saveState(); renderCard(false); pushRoomState(true);
       });
       document.getElementById("favBtn").addEventListener("click",()=>{
         const card=deckQueue[currentIndex]; if(!card) return;
@@ -2275,7 +2298,7 @@
       document.getElementById("shuffleBtn").addEventListener("click", () => {
         buildDeckQueue();
         renderCard(true);
-        pushRoomState();
+        pushRoomState(true);
       });
 
       document.getElementById("balancedToggle").addEventListener("change", (e) => {
@@ -2283,7 +2306,7 @@
         saveState();
         buildDeckQueue();
         renderCard(true);
-        pushRoomState();
+        pushRoomState(true);
       });
 
       document.getElementById("desireToggle").addEventListener("change", (e) => {
@@ -2292,7 +2315,7 @@
         renderFilters();
         buildDeckQueue();
         renderCard(true);
-        pushRoomState();
+        pushRoomState(true);
       });
 
       // Timer buttons
@@ -2351,7 +2374,7 @@
         document.getElementById("customCardModal").classList.add("hidden");
         buildDeckQueue();
         renderCard(true);
-        pushRoomState();
+        pushRoomState(true);
       });
 
       // Sync Modal (Live Room + Offline Backup)
@@ -2372,8 +2395,8 @@
         document.getElementById("iamBBtn").textContent = (myIdentity==="B"?"✓ ":"") + state.partnerB;
         document.getElementById("notifyBtn").textContent = ("Notification" in window && Notification.permission==="granted") ? "🔔 On" : "🔔 Notify";
       }
-      document.getElementById("iamABtn").addEventListener("click",()=>{myIdentity="A";localStorage.setItem("together_me","A");refreshIdentityButtons();});
-      document.getElementById("iamBBtn").addEventListener("click",()=>{myIdentity="B";localStorage.setItem("together_me","B");refreshIdentityButtons();});
+      document.getElementById("iamABtn").addEventListener("click",()=>{window.__identityPicked=true;myIdentity="A";localStorage.setItem("together_me","A");refreshIdentityButtons();});
+      document.getElementById("iamBBtn").addEventListener("click",()=>{window.__identityPicked=true;myIdentity="B";localStorage.setItem("together_me","B");refreshIdentityButtons();});
       document.getElementById("notifyBtn").addEventListener("click", async ()=>{
         if (!("Notification" in window)) { alert("Notifications are not supported in this browser. Install the app to your home screen and try again."); return; }
         const perm = await Notification.requestPermission();
