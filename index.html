@@ -776,9 +776,15 @@
         
         <div id="accountPanel">
           <p class="panel-title">🔐 Your Account & Couple Link</p>
-          <p id="accountStatus" style="color:var(--muted);font-size:.9rem;">Sign in with your email so you and your partner are definitively linked — same couple, every device, no mix-ups.</p>
-          <input id="accountEmail" class="input" type="email" placeholder="you@email.com" autocomplete="email" style="margin:8px 0;">
-          <button id="signInBtn" class="btn btn-primary btn-sm" style="width:100%;padding:12px;">📧 Email Me a Sign-In Link</button>
+          <p id="accountStatus" style="color:var(--muted);font-size:.9rem;">Create your account with your phone number + password, then link with your partner — definitively connected on every device.</p>
+          <input id="accountName" class="input" type="text" placeholder="Your name" autocomplete="name" style="margin:6px 0;">
+          <input id="accountPhone" class="input" type="tel" placeholder="Phone number (e.g. 859-555-1234)" autocomplete="tel" style="margin:6px 0;">
+          <input id="accountEmail" class="input" type="email" placeholder="Email (optional, for recovery)" autocomplete="email" style="margin:6px 0;">
+          <input id="accountPassword" class="input" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" style="margin:6px 0;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="signUpBtn" class="btn btn-primary btn-sm" style="flex:1;padding:12px;">✨ Create Account</button>
+            <button id="signInBtn" class="btn btn-sm" style="flex:1;padding:12px;">🔑 Log In</button>
+          </div>
           <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
             <button id="createCoupleBtn" class="btn btn-sm" style="flex:1;">💞 Create Couple Link</button>
             <input id="coupleCodeInput" class="input" placeholder="Partner code" style="flex:1;text-transform:uppercase;">
@@ -1005,7 +1011,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "3.7.0";
+    const APP_VERSION = "3.8.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -2617,7 +2623,7 @@
       if(!sb) return;
       try{ const {data}=await sb.auth.getSession(); authUser=data&&data.session?data.session.user:null; }catch(_){ authUser=null; }
       const st=document.getElementById("accountStatus"); const out=document.getElementById("signOutBtn");
-      if(st) st.innerHTML = authUser ? "✅ Signed in as <strong>"+escHtml(authUser.email||"")+"</strong>" : "Sign in with your email so you and your partner are definitively linked — same couple, every device, no mix-ups.";
+      if(st) st.innerHTML = authUser ? "✅ Signed in as <strong>"+escHtml((authUser.user_metadata&&authUser.user_metadata.name)||authUser.email||"")+"</strong>"+(authUser.user_metadata&&authUser.user_metadata.phone?" · 📱 "+escHtml(authUser.user_metadata.phone):"") : "Sign in with your email so you and your partner are definitively linked — same couple, every device, no mix-ups.";
       if(out) out.classList.toggle("hidden",!authUser);
       const code=localStorage.getItem("together_couple");
       const cs=document.getElementById("coupleStatus");
@@ -2625,13 +2631,40 @@
     }
     function wireAccount(){
       const si=document.getElementById("signInBtn"); if(!si||si.dataset.wired) return; si.dataset.wired="1";
-      si.addEventListener("click",async()=>{
-        const email=(document.getElementById("accountEmail").value||"").trim();
-        if(!email||!email.includes("@")){ showPartnerNotification("Together 🔐","Enter your email first."); return; }
+      function phoneId(){ const d=(document.getElementById("accountPhone").value||"").replace(/\D/g,""); return d; }
+      function authEmail(){ const d=phoneId(); const em=(document.getElementById("accountEmail").value||"").trim(); return em || (d? d+"@phone.together-app.com" : ""); }
+      document.getElementById("signUpBtn").addEventListener("click",async()=>{
+        const name=(document.getElementById("accountName").value||"").trim();
+        const phone=phoneId(); const email=authEmail();
+        const password=document.getElementById("accountPassword").value||"";
+        if(!name){ showPartnerNotification("Together 🔐","Enter your name."); return; }
+        if(phone.length<10){ showPartnerNotification("Together 🔐","Enter your 10-digit phone number."); return; }
+        if(password.length<6){ showPartnerNotification("Together 🔐","Password needs 6+ characters."); return; }
         try{
-          const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
-          showPartnerNotification("Together 📧", error?("Sign-in link failed: "+error.message):"Check your email — tap the sign-in link and you'll be signed in here.");
-        }catch(e){ showPartnerNotification("Together 🔐","Sign-in failed: "+e.message); }
+          const {data,error}=await sb.auth.signUp({email,password,options:{data:{name,phone}}});
+          if(error){ showPartnerNotification("Together 🔐","Sign-up failed: "+error.message); return; }
+          localStorage.setItem("together_phone",phone); localStorage.setItem("together_account_name",name);
+          if(data && data.session){ showPartnerNotification("Together ✨","Account created — welcome, "+name+"! Now create or enter a couple link below."); }
+          else {
+            const {error:e2}=await sb.auth.signInWithPassword({email,password});
+            showPartnerNotification("Together ✨", e2?("Account created. Tap Log In to finish."):("Account created — welcome, "+name+"! Now link with your partner below."));
+          }
+          refreshAccount();
+        }catch(e){ showPartnerNotification("Together 🔐","Sign-up failed: "+e.message); }
+      });
+      si.addEventListener("click",async()=>{
+        const phone=phoneId(); const email=authEmail();
+        const password=document.getElementById("accountPassword").value||"";
+        if(phone.length<10 && !email){ showPartnerNotification("Together 🔐","Enter your phone number."); return; }
+        if(!password){ showPartnerNotification("Together 🔐","Enter your password."); return; }
+        try{
+          const {data,error}=await sb.auth.signInWithPassword({email,password});
+          if(error){ showPartnerNotification("Together 🔐","Log in failed: "+error.message+" — check phone/password, or Create Account first."); return; }
+          localStorage.setItem("together_phone",phone);
+          const nm=data&&data.user&&data.user.user_metadata&&data.user.user_metadata.name;
+          showPartnerNotification("Together 🔑","Welcome back"+(nm?", "+nm:"")+"!");
+          refreshAccount();
+        }catch(e){ showPartnerNotification("Together 🔐","Log in failed: "+e.message); }
       });
       document.getElementById("signOutBtn").addEventListener("click",async()=>{ try{await sb.auth.signOut();}catch(_){} refreshAccount(); });
       document.getElementById("createCoupleBtn").addEventListener("click",async()=>{
