@@ -730,8 +730,9 @@
 
         <div class="card-controls">
           <button id="passCardBtn" class="btn btn-warm">Pass (No Pressure)</button>
-          <button id="nextCardBtn" class="btn btn-primary">Next Card →</button>
+          <button id="nextCardBtn" class="btn btn-primary">Done — Next Card →</button>
         </div>
+        <div style="height:6px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin:10px 0 4px;"><div id="progressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#ff5c8a,#a855f7);transition:width .3s;"></div></div>
         <div class="swipe-hint">Tip: Swipe left for Next Card • Swipe right to Pass • Tap 🎲 to re-spin who leads</div>
       </section>
     </main>
@@ -819,7 +820,7 @@
         <div id="activeRoomBox" class="hidden" style="margin-bottom:12px;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span id="roomCodeDisplay" class="room-code-pill">------</span>
-            <button id="copyRoomCodeBtn" class="btn btn-sm">Copy Code</button>
+            <button id="copyRoomCodeBtn" class="btn btn-sm">Copy Code</button><button id="shareRoomBtn" class="btn btn-sm">Share Invite</button>
             <button id="leaveRoomBtn" class="btn btn-warm btn-sm">Leave</button>
           </div>
         </div>
@@ -857,13 +858,17 @@
   </div>
 
   <!-- LIVE UPDATE TOAST -->
+  <div id="partnerToast" class="update-toast hidden" style="bottom:84px;">
+    <span>🔔</span>
+    <button id="partnerToastClose" class="btn btn-primary btn-sm">OK</button>
+  </div>
   <div id="updateToast" class="update-toast hidden">
     <span>✨ New cards &amp; updates ready</span>
     <button id="applyUpdateBtn" class="btn btn-primary btn-sm">Refresh</button>
   </div>
 
   <script>
-    const APP_VERSION = "1.4.0";
+    const APP_VERSION = "1.5.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -1108,6 +1113,7 @@
       tipEl.textContent = card.tip || "";
       metaEl.textContent = `Vibe: ${card.vibe.charAt(0).toUpperCase() + card.vibe.slice(1)}`;
       counterEl.textContent = `Card ${currentIndex + 1} of ${deckQueue.length}`;
+      const pb=document.getElementById("progressBar"); if(pb) pb.style.width = Math.round(((currentIndex+1)/deckQueue.length)*100)+"%";
 
       if (autoSpin) {
         spinTurn(true);
@@ -1116,8 +1122,11 @@
       }
     }
 
+    let advancing=false;
     function advanceCard(isPass = false) {
-      if (!deckQueue.length) return;
+      if (!deckQueue.length || advancing) return;
+      advancing=true; setTimeout(()=>advancing=false,450);
+      try{ if(navigator.vibrate) navigator.vibrate(30);}catch(_){}
       if (isPass) state.passedCount += 1;
       else state.playedCount += 1;
       saveState();
@@ -1220,11 +1229,12 @@
     }
     async function showPartnerNotification(title, body){
       try { if (navigator.vibrate) navigator.vibrate([160,80,160]); } catch(_){}
-      const toast = document.getElementById("updateToast");
+      const toast = document.getElementById("partnerToast");
       if (toast) {
-        toast.querySelector("span").textContent = "🔔 " + title + " — " + body;
+        toast.querySelector("span").textContent = "🔔 " + body;
         toast.classList.remove("hidden");
-        setTimeout(()=>toast.classList.add("hidden"), 6000);
+        clearTimeout(window.__partnerToastTimer);
+        window.__partnerToastTimer = setTimeout(()=>toast.classList.add("hidden"), 12000);
       }
       try {
         if ("Notification" in window && Notification.permission === "granted") {
@@ -1258,6 +1268,8 @@
         passedCount: state.passedCount,
         currentLead: state.currentLead,
         currentCard: deckQueue[currentIndex] || null,
+        queueIds: deckQueue.map(c=>c.id),
+        currentIndex: currentIndex,
         lastEvent: pendingEvent
       };
     }
@@ -1293,14 +1305,20 @@
 
       saveState();
       renderFilters();
-      buildDeckQueue();
-
-      if (remote.currentCard && remote.currentCard.id) {
+      if (Array.isArray(remote.queueIds) && remote.queueIds.length) {
+        const byId = {};
+        deckQueue.concat(BASE_CARDS, state.customCards || []).forEach(c=>{ if(c && c.id) byId[c.id]=c; });
+        if (remote.currentCard && remote.currentCard.id) byId[remote.currentCard.id]=remote.currentCard;
+        const synced = remote.queueIds.map(id=>byId[id]).filter(Boolean);
+        if (synced.length) deckQueue = synced;
+      } else if (!deckQueue.length) {
+        buildDeckQueue();
+      }
+      if (typeof remote.currentIndex === "number" && deckQueue.length) {
+        currentIndex = Math.min(Math.max(remote.currentIndex,0), deckQueue.length-1);
+      } else if (remote.currentCard && remote.currentCard.id) {
         let idx = deckQueue.findIndex((c) => c.id === remote.currentCard.id);
-        if (idx === -1) {
-          deckQueue.unshift(remote.currentCard);
-          idx = 0;
-        }
+        if (idx === -1) { deckQueue.unshift(remote.currentCard); idx = 0; }
         currentIndex = idx;
       }
 
@@ -1312,6 +1330,7 @@
       if (!sb) return;
       if (roomChannel) sb.removeChannel(roomChannel);
       activeRoomCode = code.toUpperCase().trim();
+      localStorage.setItem('together_room', activeRoomCode);
       updateRoomBadgeUI();
 
       roomChannel = sb
@@ -1360,7 +1379,7 @@
       statusEl.textContent = `Room ${code} live! Share this code with your partner.`;
     }
 
-    async function joinLiveRoom(rawCode) { ensureNotifications();
+    async function joinLiveRoom(rawCode) { ensureNotifications(); if(!localStorage.getItem('together_me')){myIdentity='B';localStorage.setItem('together_me','B');}
       const statusEl = document.getElementById("liveSyncStatus");
       if (!sb) {
         statusEl.style.color = "var(--danger)";
@@ -1398,6 +1417,7 @@
       if (sb && roomChannel) sb.removeChannel(roomChannel);
       roomChannel = null;
       activeRoomCode = null;
+      localStorage.removeItem('together_room');
       updateRoomBadgeUI();
       const statusEl = document.getElementById("liveSyncStatus");
       statusEl.style.color = "var(--muted)";
@@ -1607,13 +1627,22 @@
       } catch (_) {}
     }
 
+    async function keepAwake(){ try{ if('wakeLock' in navigator) await navigator.wakeLock.request('screen'); }catch(_){} }
+    document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && state.unlocked) keepAwake(); });
     function openGame() {
+      keepAwake();
       document.getElementById("onboardingView").classList.add("hidden");
       document.getElementById("appView").classList.remove("hidden");
       renderFilters();
       buildDeckQueue();
       renderCard(true);
       updateTimerUI();
+      const roomParam = new URLSearchParams(location.search).get('room');
+      const savedRoom = roomParam || localStorage.getItem('together_room');
+      if (savedRoom && !activeRoomCode) {
+        const inp=document.getElementById('joinRoomInput'); if(inp) inp.value=savedRoom.toUpperCase();
+        joinLiveRoom(savedRoom);
+      }
     }
 
     function wireEvents() {
@@ -1772,6 +1801,16 @@
         else alert("Notifications are blocked. Allow them in your browser/app settings to get partner alerts.");
       });
       refreshIdentityButtons();
+      const ptc=document.getElementById("partnerToastClose");
+      if(ptc) ptc.addEventListener("click",()=>document.getElementById("partnerToast").classList.add("hidden"));
+      const srb=document.getElementById("shareRoomBtn");
+      if(srb) srb.addEventListener("click", async ()=>{
+        if(!activeRoomCode) return;
+        const url = location.origin + location.pathname + "?room=" + activeRoomCode;
+        const text = "Join our Together live room ❤️ Code: " + activeRoomCode + " — " + url;
+        try{ if(navigator.share){ await navigator.share({title:"Together",text,url}); return; } }catch(_){}
+        try{ await navigator.clipboard.writeText(text); document.getElementById("liveSyncStatus").textContent="Invite copied — paste it to your partner."; }catch(_){}
+      });
       document.getElementById("createRoomBtn").addEventListener("click", createLiveRoom);
       document.getElementById("joinRoomBtn").addEventListener("click", () => {
         joinLiveRoom(document.getElementById("joinRoomInput").value);
