@@ -40,7 +40,7 @@
       background: radial-gradient(circle at top right, #231533 0%, var(--bg) 55%);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-      overscroll-behavior: none;
+      overscroll-behavior-y: auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
     }
 
     button, input, select, textarea {
@@ -238,12 +238,15 @@
       padding: 16px;
     }
     @media (min-width: 900px) {
-      .workspace {
-        grid-template-columns: 320px 1fr;
-        align-items: start;
-        padding: 22px;
-      }
+      .workspace { max-width: 760px; padding: 22px; }
     }
+    /* Separate Game / Setup spaces */
+    .view-tabs { position: sticky; top: 57px; z-index: 19; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 16px; background: rgba(15,11,20,.92); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); }
+    .view-tab { padding: 12px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255,255,255,.05); color: var(--muted); font-weight: 800; cursor: pointer; }
+    .view-tab.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border-color: transparent; }
+    body[data-view="game"] .panel { display: none !important; }
+    body[data-view="setup"] .stage-col { display: none !important; }
+    .workspace { max-width: 760px; }
 
     /* Sidebar Panel */
     .panel {
@@ -641,6 +644,10 @@
         <button id="syncBtn" class="btn btn-sm">Live Sync</button>
       </div>
     </header>
+    <nav class="view-tabs" aria-label="App sections">
+      <button id="gameTabBtn" class="view-tab active" type="button">🎴 Game</button>
+      <button id="setupTabBtn" class="view-tab" type="button">⚙️ Decks &amp; Settings</button>
+    </nav>
 
     <main class="workspace">
       <!-- SIDEBAR CONTROLS -->
@@ -675,6 +682,7 @@
           <button id="shuffleBtn" class="btn btn-sm" style="flex:1;">Shuffle Deck</button>
           <button id="lockBtn" class="btn btn-sm">Lock</button>
         </div>
+        <button id="startGameBtn" class="btn btn-primary" style="width:100%;padding:15px;">▶ Start Game</button>
       </aside>
 
       <!-- CARD STAGE -->
@@ -853,7 +861,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "1.2.0";
+    const APP_VERSION = "1.3.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -1750,6 +1758,20 @@
     } catch (e) {
       console.error("Startup error:", e);
     }
+  </script>
+  <script>
+    (function(){
+      function setView(v){
+        document.body.dataset.view=v;
+        document.getElementById('gameTabBtn').classList.toggle('active',v==='game');
+        document.getElementById('setupTabBtn').classList.toggle('active',v==='setup');
+        window.scrollTo({top:0,behavior:'instant'});
+      }
+      document.body.dataset.view='game';
+      document.getElementById('gameTabBtn').addEventListener('click',()=>setView('game'));
+      document.getElementById('setupTabBtn').addEventListener('click',()=>setView('setup'));
+      document.getElementById('startGameBtn').addEventListener('click',()=>setView('game'));
+    })();
   </script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
 </body>
