@@ -773,7 +773,21 @@
           </select>
           <small style="color:var(--muted);">Works worldwide — your language, your timezone, installable on any phone. Cards are in English; Christian cards use the King James Version.</small>
         </div>
-        <button id="startGameBtn" class="btn btn-primary" style="width:100%;padding:15px;">▶ Start Game</button>
+        
+        <div id="accountPanel">
+          <p class="panel-title">🔐 Your Account & Couple Link</p>
+          <p id="accountStatus" style="color:var(--muted);font-size:.9rem;">Sign in with your email so you and your partner are definitively linked — same couple, every device, no mix-ups.</p>
+          <input id="accountEmail" class="input" type="email" placeholder="you@email.com" autocomplete="email" style="margin:8px 0;">
+          <button id="signInBtn" class="btn btn-primary btn-sm" style="width:100%;padding:12px;">📧 Email Me a Sign-In Link</button>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+            <button id="createCoupleBtn" class="btn btn-sm" style="flex:1;">💞 Create Couple Link</button>
+            <input id="coupleCodeInput" class="input" placeholder="Partner code" style="flex:1;text-transform:uppercase;">
+            <button id="joinCoupleBtn" class="btn btn-sm" style="flex:1;">🔗 Link With Partner</button>
+          </div>
+          <p id="coupleStatus" style="color:var(--muted);font-size:.9rem;margin-top:8px;"></p>
+          <button id="signOutBtn" class="btn btn-sm hidden">Sign Out</button>
+        </div>
+<button id="startGameBtn" class="btn btn-primary" style="width:100%;padding:15px;">▶ Start Game</button>
       </aside>
 
       <!-- CARD STAGE -->
@@ -986,7 +1000,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "3.5.0";
+    const APP_VERSION = "3.6.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -1388,8 +1402,31 @@
     }
 
     let advancing=false;
+
+    function bothAnswered(card){
+      if(!card) return true;
+      const a=(state.answers||{})[card.id]||{};
+      return !!(a.A && a.B);
+    }
+    function updateNextGate(){
+      const btn=document.getElementById("nextCardBtn"); if(!btn) return;
+      const card=deckQueue[currentIndex];
+      if(activeRoomCode && card && !bothAnswered(card)){
+        const a=(state.answers||{})[card.id]||{};
+        btn.disabled=true; btn.style.opacity=".55";
+        btn.textContent = a[myIdentity] ? "⏳ Waiting for "+partnerName()+" to answer…" : "✍️ Answer above to unlock Next Card";
+      } else {
+        btn.disabled=false; btn.style.opacity="";
+        btn.textContent = activeRoomCode ? "✅ Both answered — Next Card →" : "Done — Next Card →";
+      }
+    }
     function advanceCard(isPass = false) {
       if (!deckQueue.length || advancing) return;
+      if (activeRoomCode && !bothAnswered(deckQueue[currentIndex])) {
+        showPartnerNotification("Together ❤️","Both of you answer this card first — then read each other's answers, then Next unlocks.");
+        const box=document.getElementById("answerBox"); if(box) box.scrollIntoView({behavior:"smooth",block:"center"});
+        return;
+      }
       advancing=true; setTimeout(()=>advancing=false,450);
       try{ if(navigator.vibrate) navigator.vibrate(30);}catch(_){}
       state.history.push({index:currentIndex,cardId:deckQueue[currentIndex].id,isPass}); if(state.history.length>50)state.history.shift();
@@ -1539,6 +1576,7 @@
       }
       const title=box?box.querySelector(".panel-title"):null;
       if(title) title.textContent = partnerAnswered ? "💬✨ "+partnerName()+" Answered This Card!" : "💬 Answer This Card";
+      updateNextGate();
       const inp=document.getElementById("answerInput");
       if(inp && document.activeElement!==inp) inp.value = a[myKey] ? a[myKey].text : "";
     }
@@ -2353,7 +2391,17 @@
         if(e.key==="ArrowLeft") advanceCard(true);
       });
 
-      document.getElementById("passCardBtn").addEventListener("click", () => advanceCard(true));
+      document.getElementById("passCardBtn").addEventListener("click", async () => {
+        if(activeRoomCode && deckQueue[currentIndex] && !bothAnswered(deckQueue[currentIndex])){
+          const card=deckQueue[currentIndex];
+          if(!state.answers[card.id]) state.answers[card.id]={};
+          state.answers[card.id][myIdentity]={text:"🤍 Passed on this one — no pressure, let's keep going together.",by:myName(),at:new Date().toISOString(),pass:true};
+          saveState(); pendingEvent=makeEvent("answer",{cardId:card.id}); await pushRoomState(); renderAnswers();
+          showPartnerNotification("Together 🤍","Pass recorded — waiting for "+partnerName()+", then Next unlocks.");
+          return;
+        }
+        advanceCard(true);
+      });
       document.getElementById("turnSpinnerBtn").addEventListener("click", () => spinTurn(false));
 
       document.getElementById("shuffleBtn").addEventListener("click", () => {
@@ -2547,10 +2595,62 @@
         else if(lang==="en") n.nodeValue=orig;
       });
     }
+
+    let authUser=null;
+    async function refreshAccount(){
+      if(!sb) return;
+      try{ const {data}=await sb.auth.getSession(); authUser=data&&data.session?data.session.user:null; }catch(_){ authUser=null; }
+      const st=document.getElementById("accountStatus"); const out=document.getElementById("signOutBtn");
+      if(st) st.innerHTML = authUser ? "✅ Signed in as <strong>"+escHtml(authUser.email||"")+"</strong>" : "Sign in with your email so you and your partner are definitively linked — same couple, every device, no mix-ups.";
+      if(out) out.classList.toggle("hidden",!authUser);
+      const code=localStorage.getItem("together_couple");
+      const cs=document.getElementById("coupleStatus");
+      if(cs && code) cs.innerHTML="💞 Couple link code: <strong>"+escHtml(code)+"</strong> — share it with your partner; when they link, you are permanently connected.";
+    }
+    function wireAccount(){
+      const si=document.getElementById("signInBtn"); if(!si||si.dataset.wired) return; si.dataset.wired="1";
+      si.addEventListener("click",async()=>{
+        const email=(document.getElementById("accountEmail").value||"").trim();
+        if(!email||!email.includes("@")){ showPartnerNotification("Together 🔐","Enter your email first."); return; }
+        try{
+          const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+          showPartnerNotification("Together 📧", error?("Sign-in link failed: "+error.message):"Check your email — tap the sign-in link and you'll be signed in here.");
+        }catch(e){ showPartnerNotification("Together 🔐","Sign-in failed: "+e.message); }
+      });
+      document.getElementById("signOutBtn").addEventListener("click",async()=>{ try{await sb.auth.signOut();}catch(_){} refreshAccount(); });
+      document.getElementById("createCoupleBtn").addEventListener("click",async()=>{
+        if(!authUser){ showPartnerNotification("Together 🔐","Sign in with your email first, then create your couple link."); return; }
+        const code="LNK"+Math.random().toString(36).slice(2,8).toUpperCase();
+        const payload={couple:{createdBy:authUser.id,a:{uid:authUser.id,email:authUser.email,name:state.partnerA},b:null,at:new Date().toISOString()}};
+        try{ await sb.from("rooms").upsert({code,state:payload,updated_at:new Date().toISOString()});
+          localStorage.setItem("together_couple",code); myIdentity="A"; localStorage.setItem("together_me","A");
+          refreshAccount(); showPartnerNotification("Together 💞","Couple link created: "+code+" — send it to "+partnerName()+".");
+        }catch(e){ showPartnerNotification("Together","Could not create link: "+e.message); }
+      });
+      document.getElementById("joinCoupleBtn").addEventListener("click",async()=>{
+        if(!authUser){ showPartnerNotification("Together 🔐","Sign in with your email first, then link with your partner."); return; }
+        const code=(document.getElementById("coupleCodeInput").value||"").trim().toUpperCase();
+        if(code.length<6){ showPartnerNotification("Together 🔗","Enter your partner's couple code."); return; }
+        try{
+          const {data,error}=await sb.from("rooms").select("state").eq("code",code).single();
+          if(error||!data||!data.state||!data.state.couple){ showPartnerNotification("Together 🔗","Couple code not found — double-check it."); return; }
+          const c=data.state.couple;
+          if(c.a && c.a.uid===authUser.id){ showPartnerNotification("Together 💞","That's your own link — send the code to your partner."); return; }
+          c.b={uid:authUser.id,email:authUser.email,name:state.partnerB};
+          await sb.from("rooms").upsert({code,state:{couple:c},updated_at:new Date().toISOString()});
+          localStorage.setItem("together_couple",code); myIdentity="B"; localStorage.setItem("together_me","B");
+          refreshAccount(); renderAnswers(); renderPresence();
+          showPartnerNotification("Together 💞","Linked! You and "+(c.a?c.a.name:"your partner")+" are now a connected couple.");
+        }catch(e){ showPartnerNotification("Together","Link failed: "+e.message); }
+      });
+      if(sb && sb.auth) sb.auth.onAuthStateChange(()=>refreshAccount());
+      refreshAccount();
+    }
     // Safe Boot
     try {
       setupPWA();
       wireEvents();
+      wireAccount();
       applyLanguage(currentLang);
       ["langSelect","langSelectSettings"].forEach(id=>{const s=document.getElementById(id); if(s) s.addEventListener("change",()=>applyLanguage(s.value));});
       setupCardSwipeGestures();
