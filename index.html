@@ -986,7 +986,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "3.4.0";
+    const APP_VERSION = "3.5.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -1813,6 +1813,7 @@
       subscribeToRoom(code);
       statusEl.style.color = "var(--safe)";
       statusEl.textContent = `Room ${code} live! Share this code with your partner.`;
+      renderAnswers(); renderPresence();
       enterLiveRoom(code, "Created");
     }
 
@@ -2455,8 +2456,8 @@
         document.getElementById("iamBBtn").textContent = (myIdentity==="B"?"✓ ":"") + state.partnerB;
         document.getElementById("notifyBtn").textContent = ("Notification" in window && Notification.permission==="granted") ? "🔔 On" : "🔔 Notify";
       }
-      document.getElementById("iamABtn").addEventListener("click",()=>{window.__identityPicked=true;myIdentity="A";localStorage.setItem("together_me","A");refreshIdentityButtons();});
-      document.getElementById("iamBBtn").addEventListener("click",()=>{window.__identityPicked=true;myIdentity="B";localStorage.setItem("together_me","B");refreshIdentityButtons();});
+      document.getElementById("iamABtn").addEventListener("click",()=>{window.__identityPicked=true;myIdentity="A";localStorage.setItem("together_me","A");refreshIdentityButtons();renderAnswers();renderPresence();});
+      document.getElementById("iamBBtn").addEventListener("click",()=>{window.__identityPicked=true;myIdentity="B";localStorage.setItem("together_me","B");refreshIdentityButtons();renderAnswers();renderPresence();});
       document.getElementById("notifyBtn").addEventListener("click", async ()=>{
         if (!("Notification" in window)) { alert("Notifications are not supported in this browser. Install the app to your home screen and try again."); return; }
         const perm = await Notification.requestPermission();
