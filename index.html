@@ -940,7 +940,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "2.5.0";
+    const APP_VERSION = "2.6.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -1586,6 +1586,16 @@
         .subscribe();
     }
 
+
+    function enterLiveRoom(code, verb){
+      // Take the user straight into the room: close modal, switch to Game, confirm.
+      setTimeout(()=>{
+        document.getElementById("syncModal").classList.add("hidden");
+        const gt=document.getElementById("gameTabBtn"); if(gt) gt.click();
+        window.scrollTo({top:0,behavior:"smooth"});
+        showPartnerNotification("Together ❤️", verb+" live room "+code+" — you're in! Cards sync with your partner in real time.");
+      }, 600);
+    }
     async function createLiveRoom() { ensureNotifications();
       const statusEl = document.getElementById("liveSyncStatus");
       if (!sb) {
@@ -1611,6 +1621,7 @@
       subscribeToRoom(code);
       statusEl.style.color = "var(--safe)";
       statusEl.textContent = `Room ${code} live! Share this code with your partner.`;
+      enterLiveRoom(code, "Created");
     }
 
     async function joinLiveRoom(rawCode) { ensureNotifications(); if(!localStorage.getItem('together_me')){myIdentity='B';localStorage.setItem('together_me','B');}
@@ -1645,6 +1656,7 @@
       pushRoomState();
       statusEl.style.color = "var(--safe)";
       statusEl.textContent = `Connected to room ${cleanCode}!`;
+      enterLiveRoom(cleanCode, "Joined");
     }
 
     function leaveLiveRoom() {
@@ -2161,6 +2173,7 @@
         try{ await navigator.clipboard.writeText(text); document.getElementById("liveSyncStatus").textContent="Invite copied — paste it to your partner."; }catch(_){}
       });
       document.getElementById("createRoomBtn").addEventListener("click", createLiveRoom);
+      document.getElementById("joinRoomInput").addEventListener("keydown",(e)=>{ if(e.key==="Enter") joinLiveRoom(document.getElementById("joinRoomInput").value); });
       document.getElementById("joinRoomBtn").addEventListener("click", () => {
         joinLiveRoom(document.getElementById("joinRoomInput").value);
       });
