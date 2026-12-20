@@ -805,6 +805,7 @@
             <button id="submitAnswerBtn" class="btn btn-primary btn-sm" style="flex:1;padding:12px;">Send Answer ❤️</button>
             <button id="revealAnswerBtn" class="btn btn-sm" style="padding:12px;">👀 Reveal Partner's Answer</button>
           </div>
+          <div id="answerError" style="margin-top:8px;color:#ff8fab;font-size:.93rem;line-height:1.45;"></div>
           <div id="myAnswerView" style="margin-top:10px;font-size:.95rem;line-height:1.5;"></div>
           <div id="partnerAnswerView" style="margin-top:8px;font-size:.95rem;line-height:1.5;"></div>
           <small style="color:var(--muted);">Answers sync live in a Live Room. Partner's answer reveals after you send yours (or tap Reveal). Saved in Settings → Our Answers.</small>
@@ -956,7 +957,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "2.8.0";
+    const APP_VERSION = "2.9.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -1711,7 +1712,13 @@
       applyRemoteState(data.state);
       subscribeToRoom(cleanCode);
       pendingEvent = makeEvent("join");
+      try{
+        const {data: fresh}=await sb.from("rooms").select("state").eq("code",cleanCode).single();
+        const ra=fresh&&fresh.state&&fresh.state.answers;
+        if(ra){ if(!state.answers) state.answers={}; Object.keys(ra).forEach(cid=>{ state.answers[cid]=Object.assign({}, state.answers[cid]||{}, ra[cid]); }); saveState(); }
+      }catch(_){}
       pushRoomState();
+      renderAnswers();
       statusEl.style.color = "var(--safe)";
       statusEl.textContent = `Connected to room ${cleanCode}!`;
       enterLiveRoom(cleanCode, "Joined");
@@ -1993,23 +2000,34 @@
       });
 
       document.getElementById("nextCardBtn").addEventListener("click", () => advanceCard(false));
-      document.getElementById("submitAnswerBtn").addEventListener("click",()=>{
+      document.getElementById("submitAnswerBtn").addEventListener("click",async()=>{
         const card=deckQueue[currentIndex]; if(!card) return;
         const text=document.getElementById("answerInput").value.trim();
-        if(!text){ alert("Type your answer first ❤️"); return; }
+        const errBox=document.getElementById("answerError");
+        if(!text){ if(errBox) errBox.textContent="Type your answer first ❤️"; return; }
         const norm=text.toLowerCase().replace(/[^a-z ]/g,"").replace(/\s+/g," ").trim();
         const lazy=["idk","i dont know","i do not know","dunno","no idea","nothing","na","n a","pass","skip","whatever","idc","i dont care","not sure","unsure","hmm","ok","yes","no","maybe","same","ditto"];
         if(lazy.includes(norm) || norm.split(" ").length < 3){
-          alert("❤️ No \"I don't know\" answers — your partner deserves your real heart. Take a breath, dig a little deeper, and write at least a full sentence. Even \"I'm still figuring this out, but here's what I feel...\" counts.");
+          const msg="❤️ No \"I don't know\" answers — your partner deserves your real heart. Take a breath, dig a little deeper, and write at least a full sentence. Even \"I'm still figuring this out, but here's what I feel...\" counts.";
+          if(errBox) errBox.textContent=msg;
+          showPartnerNotification("Together ❤️", msg);
           document.getElementById("answerInput").focus();
           return;
         }
         if(!state.answers) state.answers={};
         if(!state.answers[card.id]) state.answers[card.id]={};
         state.answers[card.id][myIdentity]={text, at:new Date().toISOString()};
+        if(errBox) errBox.textContent='';
         saveState(); renderAnswers(); markPlayedToday();
-        pendingEvent=makeEvent("answer",{});
-        pushRoomState();
+        pendingEvent=makeEvent("answer",{cardId:card.id});
+        if(sb && activeRoomCode){
+          try{
+            const {data}=await sb.from("rooms").select("state").eq("code",activeRoomCode).single();
+            const ra=data&&data.state&&data.state.answers;
+            if(ra) Object.keys(ra).forEach(cid=>{ state.answers[cid]=Object.assign({}, ra[cid], state.answers[cid]||{}); });
+          }catch(_){}
+        }
+        pushRoomState(); renderAnswers();
         showPartnerNotification("Together 💬", activeRoomCode ? "Answer sent to "+partnerName()+" ❤️" : "Answer saved. Join a Live Room so "+partnerName()+" can read it on their phone.");
       });
       document.getElementById("revealAnswerBtn").addEventListener("click",()=>{
