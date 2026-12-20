@@ -1027,7 +1027,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "3.9.0";
+    const APP_VERSION = "4.0.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -2785,7 +2785,15 @@
       setupCardSwipeGestures();
       startVersionCheck();
       if (state.unlocked && state.pin) {
-        openGame();
+        // Account required: only auto-enter when signed in
+        (async()=>{ await refreshAccount();
+          if(authUser){ openGame(); }
+          else {
+            document.getElementById("onboardingView").classList.remove("hidden");
+            document.getElementById("appView").classList.add("hidden");
+            const g=document.getElementById("authGate"); if(g) setTimeout(()=>g.scrollIntoView({behavior:"smooth",block:"center"}),300);
+          }
+        })();
       }
     } catch (e) {
       console.error("Startup error:", e);
