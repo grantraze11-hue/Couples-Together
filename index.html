@@ -582,6 +582,16 @@
       font-size: 0.88rem;
       max-width: calc(100% - 28px);
     }
+  
+    .play-card{animation:cardIn .35s ease}
+    @keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+    .reaction-bar{display:flex;gap:8px;justify-content:center;margin:12px 0 2px;flex-wrap:wrap}
+    .reaction-bar button{font-size:1.35rem;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:99px;padding:8px 14px;cursor:pointer;transition:transform .15s}
+    .reaction-bar button:active{transform:scale(1.25)}
+    .float-heart{position:fixed;bottom:90px;font-size:2rem;pointer-events:none;z-index:9999;animation:floatUp 2.4s ease-out forwards}
+    @keyframes floatUp{to{transform:translateY(-55vh) rotate(14deg);opacity:0}}
+    .daily-banner{background:linear-gradient(135deg,rgba(255,92,138,.22),rgba(168,85,247,.22));border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+    .fav-item{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:.92rem}
   </style>
 </head>
 <body>
@@ -683,11 +693,17 @@
           <button id="shuffleBtn" class="btn btn-sm" style="flex:1;">Shuffle Deck</button>
           <button id="lockBtn" class="btn btn-sm">Lock</button>
         </div>
+        <div>
+          <p class="panel-title">⭐ Favorites</p>
+          <div id="favList" style="margin-top:6px;color:var(--muted);font-size:.92rem;">No favorites yet — tap ⭐ Favorite on a card you love.</div>
+        </div>
+        <div id="streakBox" style="color:var(--muted);font-size:.92rem;"></div>
         <button id="startGameBtn" class="btn btn-primary" style="width:100%;padding:15px;">▶ Start Game</button>
       </aside>
 
       <!-- CARD STAGE -->
       <section class="stage-col">
+        <div id="dailyBanner" class="daily-banner"></div>
         <div class="stage-meta">
           <span id="deckCounter">Card 1 of 1</span>
           <span id="sessionStats">Played: 0 • Passed: 0</span>
@@ -733,6 +749,18 @@
           <button id="nextCardBtn" class="btn btn-primary">Done — Next Card →</button>
         </div>
         <div style="height:6px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin:10px 0 4px;"><div id="progressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#ff5c8a,#a855f7);transition:width .3s;"></div></div>
+        <div class="reaction-bar" aria-label="Send a reaction to your partner">
+          <button data-reaction="❤️" title="Send love">❤️</button>
+          <button data-reaction="🔥" title="Send heat">🔥</button>
+          <button data-reaction="😍" title="Send heart-eyes">😍</button>
+          <button data-reaction="💋" title="Send a kiss">💋</button>
+          <button data-reaction="👏" title="Send applause">👏</button>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap;">
+          <button id="undoBtn" class="btn btn-sm">↩ Undo</button>
+          <button id="favBtn" class="btn btn-sm">⭐ Favorite</button>
+          <button id="moodBtn" class="btn btn-sm">💭 Mood Check-In</button>
+        </div>
         <div class="swipe-hint">Tip: Swipe left for Next Card • Swipe right to Pass • Tap 🎲 to re-spin who leads</div>
       </section>
     </main>
@@ -868,7 +896,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "1.5.0";
+    const APP_VERSION = "2.0.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -983,6 +1011,29 @@
       { id: "v8", deck: "Vibe & Ritual", vibe: "warm", prompt: "End this round with a full 30-second hug—don't let go until the timer buzzes.", tip: "Use the 30s timer." }
     ];
 
+
+    BASE_CARDS.push(
+      {id:"x1",deck:"Connection",vibe:"warm",prompt:"Tell your partner one way they made an ordinary day better this week.",tip:"Small counts double."},
+      {id:"x2",deck:"Connection",vibe:"playful",prompt:"Recreate your first hug like it is a movie scene. Director's cut.",tip:""},
+      {id:"x3",deck:"Conversation",vibe:"deep",prompt:"What is one fear you carry quietly that you wish I understood better?",tip:"Listen, don't fix."},
+      {id:"x4",deck:"Conversation",vibe:"warm",prompt:"If we had one free Saturday with no phones, how would we spend it hour by hour?",tip:""},
+      {id:"x5",deck:"Intimacy",vibe:"warm",prompt:"Slow-dance to one song, foreheads together, no talking until it ends.",tip:"Use the 3m timer."},
+      {id:"x6",deck:"Intimacy",vibe:"playful",prompt:"Trace a word on your partner's back with your fingertip. They guess it.",tip:"Three rounds each."},
+      {id:"x7",deck:"Desire",vibe:"spicy",prompt:"Whisper exactly what you want more of tonight — specific, no guessing.",tip:"Consent is the whole game."},
+      {id:"x8",deck:"Desire",vibe:"spicy",prompt:"Kiss like the first time you really wanted to — slow build, no rush.",tip:""},
+      {id:"x9",deck:"Past Experiences",vibe:"warm",prompt:"What moment with me do you replay when you need a smile?",tip:""},
+      {id:"x10",deck:"Past Experiences",vibe:"deep",prompt:"What hard season did we survive that made us stronger? Name what it taught us.",tip:""},
+      {id:"x11",deck:"Trauma & Healing",vibe:"heavy",prompt:"When you are triggered or shut down, what helps you feel safe again?",tip:"Pass is always okay."},
+      {id:"x12",deck:"Trauma & Healing",vibe:"warm",prompt:"Name one way we can repair faster after an argument.",tip:""},
+      {id:"x13",deck:"Vibe & Ritual",vibe:"playful",prompt:"Invent a secret handshake only you two know. Practice it three times.",tip:""},
+      {id:"x14",deck:"Vibe & Ritual",vibe:"warm",prompt:"Light a candle or dim the lights and set one intention for tonight together.",tip:""},
+      {id:"x15",deck:"Connection",vibe:"deep",prompt:"What do you need from me this month that you have not asked for yet?",tip:""},
+      {id:"x16",deck:"Conversation",vibe:"playful",prompt:"Pitch our life as a movie trailer in 30 seconds. Go big.",tip:""},
+      {id:"x17",deck:"Intimacy",vibe:"deep",prompt:"Hold eye contact for 90 seconds. Afterwards, each share what came up.",tip:"Use the 2m timer."},
+      {id:"x18",deck:"Desire",vibe:"spicy",prompt:"Give a two-minute massage exactly where your partner asks. Then switch.",tip:"Use the 2m timer."},
+      {id:"x19",deck:"Vibe & Ritual",vibe:"warm",prompt:"Each name one gratitude from today, then seal it with a kiss.",tip:""},
+      {id:"x20",deck:"Connection",vibe:"warm",prompt:"What is your partner's superpower in this relationship? Give evidence.",tip:""}
+    );
     const DEFAULT_STATE = {
       partnerA: "Partner 1",
       partnerB: "Partner 2",
@@ -995,7 +1046,10 @@
       customCards: [],
       playedCount: 0,
       passedCount: 0,
-      currentLead: "A"
+      currentLead: "A",
+      favorites: [],
+      history: [],
+      playDays: []
     };
 
     let state = loadState();
@@ -1016,7 +1070,10 @@
           ...DEFAULT_STATE,
           ...parsed,
           activeDecks: Array.isArray(parsed.activeDecks) && parsed.activeDecks.length ? parsed.activeDecks : [...DECKS],
-          customCards: Array.isArray(parsed.customCards) ? parsed.customCards : []
+          customCards: Array.isArray(parsed.customCards) ? parsed.customCards : [],
+          favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
+          history: Array.isArray(parsed.history) ? parsed.history : [],
+          playDays: Array.isArray(parsed.playDays) ? parsed.playDays : []
         };
       } catch (e) {
         return { ...DEFAULT_STATE };
@@ -1113,6 +1170,7 @@
       tipEl.textContent = card.tip || "";
       metaEl.textContent = `Vibe: ${card.vibe.charAt(0).toUpperCase() + card.vibe.slice(1)}`;
       counterEl.textContent = `Card ${currentIndex + 1} of ${deckQueue.length}`;
+      const fb=document.getElementById("favBtn"); if(fb&&deckQueue[currentIndex]) fb.textContent=state.favorites.includes(deckQueue[currentIndex].id)?"⭐ Favorited":"⭐ Favorite";
       const pb=document.getElementById("progressBar"); if(pb) pb.style.width = Math.round(((currentIndex+1)/deckQueue.length)*100)+"%";
 
       if (autoSpin) {
@@ -1127,8 +1185,10 @@
       if (!deckQueue.length || advancing) return;
       advancing=true; setTimeout(()=>advancing=false,450);
       try{ if(navigator.vibrate) navigator.vibrate(30);}catch(_){}
+      state.history.push({index:currentIndex,cardId:deckQueue[currentIndex].id,isPass}); if(state.history.length>50)state.history.shift();
       if (isPass) state.passedCount += 1;
       else state.playedCount += 1;
+      markPlayedToday();
       saveState();
 
       currentIndex += 1;
@@ -1187,6 +1247,42 @@
       document.getElementById("coupleTitle").textContent = `${state.partnerA} & ${state.partnerB}`;
     }
 
+
+    function floatHearts(emoji){
+      for(let i=0;i<10;i++){
+        const s=document.createElement("span"); s.className="float-heart"; s.textContent=emoji||"❤️";
+        s.style.left=(8+Math.random()*84)+"vw"; s.style.animationDelay=(Math.random()*0.5)+"s";
+        document.body.appendChild(s); setTimeout(()=>s.remove(),3200);
+      }
+    }
+    function chime(){
+      try{
+        const ctx=new (window.AudioContext||window.webkitAudioContext)();
+        [660,880].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;o.type="sine";g.gain.setValueAtTime(0.08,ctx.currentTime+i*0.14);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+i*0.14+0.35);o.connect(g).connect(ctx.destination);o.start(ctx.currentTime+i*0.14);o.stop(ctx.currentTime+i*0.14+0.4);});
+      }catch(_){}
+    }
+    function renderDaily(){
+      const el=document.getElementById("dailyBanner"); if(!el) return;
+      const day=Math.floor(Date.now()/86400000);
+      const card=BASE_CARDS[day % BASE_CARDS.length];
+      el.innerHTML="<strong>✨ Today's Together prompt</strong><br>"+card.prompt;
+    }
+    function renderFavorites(){
+      const el=document.getElementById("favList"); if(!el) return;
+      if(!state.favorites.length){ el.textContent="No favorites yet — tap ⭐ Favorite on a card you love."; return; }
+      el.innerHTML=state.favorites.map(id=>{const c=allCards().find(x=>x.id===id);return c?'<div class="fav-item">⭐ '+c.prompt+'</div>':"";}).join("");
+    }
+    function markPlayedToday(){
+      const today=new Date().toISOString().slice(0,10);
+      if(!state.playDays.includes(today)){ state.playDays.push(today); saveState(); }
+      renderStreak();
+    }
+    function renderStreak(){
+      const el=document.getElementById("streakBox"); if(!el) return;
+      let streak=0; const d=new Date();
+      while(state.playDays.includes(d.toISOString().slice(0,10))){ streak++; d.setDate(d.getDate()-1); }
+      el.textContent = streak>0 ? ("🔥 "+streak+"-day Together streak • "+state.playDays.length+" days played total") : "Play a card today to start your streak 🔥";
+    }
     // Supabase Live Room Sync
     function generateRoomCode() {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -1214,8 +1310,8 @@
     let lastEventId = localStorage.getItem("together_last_event") || "";
     function myName(){ return myIdentity === "A" ? state.partnerA : state.partnerB; }
     function partnerName(){ return myIdentity === "A" ? state.partnerB : state.partnerA; }
-    function makeEvent(type){
-      return { id: Date.now().toString(36) + Math.random().toString(36).slice(2,7), type, by: myIdentity, byName: myName(), at: new Date().toISOString() };
+    function makeEvent(type, extra){
+      return Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2,7), type, by: myIdentity, byName: myName(), at: new Date().toISOString() }, extra||{});
     }
     let pendingEvent = null;
     async function ensureNotifications(){
@@ -1252,9 +1348,11 @@
       localStorage.setItem("together_last_event", ev.id);
       if (ev.by === myIdentity) return;
       const who = ev.byName || partnerName();
-      if (ev.type === "join") showPartnerNotification("Together ❤️", who + " joined your live room");
-      else if (ev.type === "answered") showPartnerNotification("Together ❤️", who + " answered — next card is up");
+      if (ev.type === "join") { chime(); showPartnerNotification("Together ❤️", who + " joined your live room"); }
+      else if (ev.type === "answered") { chime(); showPartnerNotification("Together ❤️", who + " answered — next card is up"); }
       else if (ev.type === "passed") showPartnerNotification("Together ❤️", who + " passed that card");
+      else if (ev.type === "reaction") { showPartnerNotification("Together ❤️", who + " sent you " + (ev.emoji||"❤️")); floatHearts(ev.emoji); chime(); }
+      else if (ev.type === "mood") { showPartnerNotification("Together ❤️", who + "'s mood: " + (ev.mood||"")); chime(); }
     }
     function getSharedPayload() {
       return {
@@ -1637,6 +1735,7 @@
       buildDeckQueue();
       renderCard(true);
       updateTimerUI();
+      renderDaily(); renderFavorites(); renderStreak();
       const roomParam = new URLSearchParams(location.search).get('room');
       const savedRoom = roomParam || localStorage.getItem('together_room');
       if (savedRoom && !activeRoomCode) {
@@ -1688,6 +1787,38 @@
       });
 
       document.getElementById("nextCardBtn").addEventListener("click", () => advanceCard(false));
+      document.querySelectorAll("[data-reaction]").forEach(b=>b.addEventListener("click",()=>{
+        floatHearts(b.dataset.reaction);
+        pendingEvent=makeEvent("reaction",{emoji:b.dataset.reaction});
+        pushRoomState();
+        if(!activeRoomCode) showPartnerNotification("Together ❤️","Join a live room so your partner gets your "+b.dataset.reaction);
+      }));
+      document.getElementById("undoBtn").addEventListener("click",()=>{
+        const last=state.history.pop(); if(!last) return;
+        if(last.isPass) state.passedCount=Math.max(0,state.passedCount-1); else state.playedCount=Math.max(0,state.playedCount-1);
+        currentIndex=Math.min(last.index, deckQueue.length-1);
+        saveState(); renderCard(false); pushRoomState();
+      });
+      document.getElementById("favBtn").addEventListener("click",()=>{
+        const card=deckQueue[currentIndex]; if(!card) return;
+        const i=state.favorites.indexOf(card.id);
+        if(i>=0) state.favorites.splice(i,1); else { state.favorites.push(card.id); floatHearts("⭐"); }
+        saveState(); renderFavorites();
+        document.getElementById("favBtn").textContent = state.favorites.includes(card.id) ? "⭐ Favorited" : "⭐ Favorite";
+      });
+      document.getElementById("moodBtn").addEventListener("click",()=>{
+        const moods=["😊 Happy","😌 Calm","🥰 Loved","😴 Tired","😔 Low","🔥 In the mood","🤔 Need to talk"];
+        const pick=prompt("How are you feeling? Type a number:\n"+moods.map((m,i)=>(i+1)+". "+m).join("\n"));
+        const mood=moods[parseInt(pick,10)-1]; if(!mood) return;
+        pendingEvent=makeEvent("mood",{mood}); pushRoomState();
+        showPartnerNotification("Together ❤️","Your mood ("+mood+") was shared"+(activeRoomCode?" with "+partnerName():" — join a live room to send it"));
+      });
+      document.addEventListener("keydown",(e)=>{
+        if(document.getElementById("appView").classList.contains("hidden")) return;
+        if(e.key==="ArrowRight") advanceCard(false);
+        if(e.key==="ArrowLeft") advanceCard(true);
+      });
+
       document.getElementById("passCardBtn").addEventListener("click", () => advanceCard(true));
       document.getElementById("turnSpinnerBtn").addEventListener("click", () => spinTurn(false));
 
