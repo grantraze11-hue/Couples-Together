@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icon-192.png" />
   <title>Together — Couples Intimacy &amp; Connection Game</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase.js?v=7.0.0"></script>
   <style>
     :root {
       --bg: #0f0b14;
@@ -1126,7 +1126,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "6.3.2";
+    const APP_VERSION = "7.0.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -1143,6 +1143,13 @@
 
     const sb = isSupabaseConfigured && window.supabase
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+    // v7: rooms table RLS allows anon insert/update but DENIES authenticated
+    // insert — that silently broke partner-code linking after mandatory
+    // sign-up (Dec 20). All room reads/writes go through this anon client;
+    // sb (auth) is only for account identity.
+    const sbRooms = isSupabaseConfigured && window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
       : null;
 
     let activeRoomCode = null;
@@ -1710,11 +1717,12 @@
     let presenceChannel=null, partnerOnline=false, partnerTypingUntil=0;
     function renderPresence(){
       const el=document.getElementById("presenceLine"); if(!el) return;
-      if(!activeRoomCode){ el.textContent=""; return; }
+      if(!activeRoomCode){ el.innerHTML="🔗 Not linked yet — go to <strong>Settings → Account &amp; Link</strong>: one of you creates a partner code, the other enters it. Then your questions sync."; return; }
       const typing = Date.now()<partnerTypingUntil;
       el.innerHTML = partnerOnline
         ? '🟢 <strong>'+escHtml(partnerName())+'</strong> is in the room'+(typing?' — <em>typing…</em>':'')
         : '⚪ Waiting for <strong>'+escHtml(partnerName())+'</strong> to join room '+escHtml(activeRoomCode)+'…';
+      el.innerHTML += '<span style="opacity:.75">'+escHtml(el.dataset.synced||"")+'</span>';
     }
     setInterval(()=>{ if(presenceChannel && activeRoomCode){ try{ presenceChannel.track({by:myIdentity,name:myName(),device:localStorage.getItem('together_device'),at:new Date().toISOString()}); }catch(_){} renderPresence(); } },20000);
     function setupPresence(code){
@@ -1726,7 +1734,8 @@
         .on("presence",{event:"sync"},()=>{
           const st=presenceChannel.presenceState();
           const others=Object.values(st).flat().filter(m=>m && m.device!==deviceId);
-          partnerOnline=others.length>0;
+          const otherKey=myIdentity==="A"?"B":"A";
+          partnerOnline=others.length>0 || (Date.now()-(((state.presence||{})[otherKey])||0)<45000);
           if(others.length && others.every(m=>m.by===myIdentity)){
             const el=document.getElementById("presenceLine");
             if(el) el.innerHTML='⚠️ Both phones are set as <strong>'+escHtml(myName())+'</strong> — one of you open Live Sync and tap the other name so cards & answers sync right.';
@@ -1811,6 +1820,24 @@
       else if (ev.type === "answer") { chime(); floatHearts("💬"); showPartnerNotification("Together 💬", who + " answered this card — read it under the card"); }
       else if (ev.type === "mood") { showPartnerNotification("Together ❤️", who + "'s mood: " + (ev.mood||"")); chime(); }
     }
+
+    // ===== v7 sync core: merge-based, never wipe, seq-guarded =====
+    let lastSeq = 0, lastSyncAt = null;
+    function deviceIdV7(){ let d=localStorage.getItem("together_device"); if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem("together_device",d);} return d; }
+    function listKey(x){ return x.id || ((x.at||"")+"|"+(x.by||"")+"|"+(x.text||x.title||"")); }
+    function mergeLists(a,b){ const m={}; (a||[]).concat(b||[]).forEach(x=>{ if(x) m[listKey(x)]=Object.assign({}, m[listKey(x)]||{}, x); });
+      return Object.values(m).sort((x,y)=>String(x.at||"").localeCompare(String(y.at||""))); }
+    function mergeAnswersInto(dst,src){ if(!src) return dst; dst=dst||{};
+      Object.keys(src).forEach(cid=>{ dst[cid]=Object.assign({}, dst[cid]||{}, src[cid]); }); return dst; }
+    function deriveIdentityFromCouple(couple){
+      try{ if(couple && typeof authUser!=="undefined" && authUser){
+        if(couple.a && couple.a.uid===authUser.id && myIdentity!=="A"){ myIdentity="A"; localStorage.setItem("together_me","A"); }
+        else if(couple.b && couple.b.uid===authUser.id && myIdentity!=="B"){ myIdentity="B"; localStorage.setItem("together_me","B"); }
+      }}catch(_){}
+    }
+    function markSynced(){ lastSyncAt=new Date(); const el=document.getElementById("presenceLine");
+      if(el && activeRoomCode){ const t=lastSyncAt.toLocaleTimeString([], {hour:"numeric",minute:"2-digit",second:"2-digit"});
+        el.dataset.synced=" · synced "+t; renderPresence(); } }
     function getSharedPayload() {
       return {
         partnerA: state.partnerA,
@@ -1825,7 +1852,7 @@
         loveReport: state.loveReport || {},
         challengeDone: state.challengeDone || {},
         couple: state.couple || undefined,
-        chat: state.chat || [], letters: state.letters || [], memories: state.memories || [], specialDates: state.specialDates || {},
+        chat: state.chat || [], letters: state.letters || [], memories: state.memories || [], specialDates: Array.isArray(state.specialDates)?state.specialDates:[],
         answerReactions: state.answerReactions,
         playedCount: state.playedCount,
         passedCount: state.passedCount,
@@ -1833,41 +1860,57 @@
         currentCard: deckQueue[currentIndex] || null,
         queueIds: deckQueue.map(c=>c.id),
         currentIndex: currentIndex,
-        lastEvent: pendingEvent
+        lastEvent: pendingEvent,
+        presence: Object.assign({}, state.presence||{}, {[myIdentity]: Date.now()}),
+        _v: 7, _seq: lastSeq, _writer: deviceIdV7(), _at: new Date().toISOString()
       };
     }
 
     async function pushRoomState(authoritative) {
       if (!sb || !activeRoomCode || applyingRemote) return;
-      try {
-        let payload = getSharedPayload();
-        if (!authoritative) {
-          // Preserve the room's exact card/queue/position — only the person
-          // advancing a card or changing settings may move the deck.
-          try {
-            const { data } = await sb.from("rooms").select("state").eq("code", activeRoomCode).single();
-            const s = data && data.state;
-            if (s) {
+      for (let attempt=0; attempt<2; attempt++){
+        try {
+          let payload = getSharedPayload();
+          const { data } = await sbRooms.from("rooms").select("state").eq("code", activeRoomCode).single();
+          const r = data && data.state;
+          if (r) {
+            // Union-merge everything both partners contribute — never clobber.
+            payload.answers = mergeAnswersInto(JSON.parse(JSON.stringify(r.answers||{})), payload.answers);
+            payload.journal = mergeLists(r.journal, payload.journal);
+            payload.chat = mergeLists(r.chat, payload.chat);
+            payload.letters = mergeLists(r.letters, payload.letters);
+            payload.memories = mergeLists(r.memories, payload.memories);
+            payload.specialDates = mergeLists(Array.isArray(r.specialDates)?r.specialDates:[], payload.specialDates);
+            payload.loveReport = Object.assign({}, r.loveReport||{}, payload.loveReport||{});
+            payload.challengeDone = Object.assign({}, r.challengeDone||{}, payload.challengeDone||{});
+            payload.answerReactions = mergeAnswersInto(JSON.parse(JSON.stringify(r.answerReactions||{})), payload.answerReactions);
+            if (r.couple && !payload.couple) payload.couple = r.couple;
+            payload.presence = { A: Math.max((r.presence||{}).A||0,(payload.presence||{}).A||0), B: Math.max((r.presence||{}).B||0,(payload.presence||{}).B||0) };
+            if (!authoritative) {
               ["partnerA","partnerB","activeDecks","vibeFilter","balancedFlow","includeDesire","versionMode","playedCount","passedCount","currentLead","currentCard","queueIds","currentIndex"].forEach(k=>{
-                if (s[k] !== undefined) payload[k] = s[k];
+                if (r[k] !== undefined) payload[k] = r[k];
               });
-              if (s.answers) { payload.answers = payload.answers || {}; Object.keys(s.answers).forEach(cid=>{ payload.answers[cid]=Object.assign({}, s.answers[cid], payload.answers[cid]||{}); }); }
-              if (Array.isArray(s.journal)) { const byId={}; s.journal.concat(payload.journal||[]).forEach(j=>{ if(j&&j.id) byId[j.id]=Object.assign({}, byId[j.id]||{}, j); }); payload.journal=Object.values(byId); }
             }
-          } catch(_){}
-        }
-        await sb.from("rooms").upsert({
-          code: activeRoomCode,
-          state: payload,
-          updated_at: new Date().toISOString()
-        });
-      } catch (e) {
-        console.warn("Live push failed:", e);
+            lastSeq = Math.max(lastSeq, r._seq||0) + 1;
+          } else { lastSeq = lastSeq + 1; }
+          payload._seq = lastSeq; payload._writer = deviceIdV7(); payload._at = new Date().toISOString(); payload._v = 7;
+          const { error } = await sbRooms.from("rooms").upsert({
+            code: activeRoomCode, state: payload, updated_at: new Date().toISOString()
+          });
+          if (error) throw error;
+          markSynced();
+          return;
+        } catch (e) { if (attempt===1) console.warn("Live push failed:", e); }
       }
     }
 
     function applyRemoteState(remote) {
       if (!remote) return;
+      if (remote._writer && remote._writer===deviceIdV7() && (remote._seq||0)<=lastSeq) return; // own echo
+      if (typeof remote._seq==="number") lastSeq=Math.max(lastSeq, remote._seq);
+      if (remote.couple){ state.couple=remote.couple; deriveIdentityFromCouple(remote.couple); }
+      if (remote.presence){ state.presence={ A: Math.max((state.presence||{}).A||0, remote.presence.A||0), B: Math.max((state.presence||{}).B||0, remote.presence.B||0) };
+        const other=myIdentity==='A'?'B':'A'; if(Date.now()-(state.presence[other]||0)<45000) partnerOnline=true; }
       handleRemoteEvent(remote.lastEvent);
       applyingRemote = true;
       state.partnerA = remote.partnerA || state.partnerA;
@@ -1884,7 +1927,8 @@
         });
       }
       if (remote.loveReport) state.loveReport=Object.assign({}, state.loveReport||{}, remote.loveReport);
-      ['chat','letters','memories','specialDates'].forEach(k=>{ if(Array.isArray(remote[k]) && remote[k].length>=(state[k]||[]).length) state[k]=remote[k]; });
+      ['chat','letters','memories'].forEach(k=>{ if(Array.isArray(remote[k])) state[k]=mergeLists(state[k], remote[k]); });
+      if(Array.isArray(remote.specialDates)) state.specialDates=mergeLists(Array.isArray(state.specialDates)?state.specialDates:[], remote.specialDates);
       if (remote.challengeDone) state.challengeDone=Object.assign({}, state.challengeDone||{}, remote.challengeDone);
       if (Array.isArray(remote.journal)) {
         const byId={}; (state.journal||[]).concat(remote.journal).forEach(j=>{ if(j&&j.id) byId[j.id]=Object.assign({}, byId[j.id]||{}, j); });
@@ -1919,18 +1963,20 @@
       }
 
       renderCard(false);
+      try{ renderAnswers(); renderBetween(); renderPresence(); }catch(_){}
+      markSynced();
       applyingRemote = false;
     }
 
     function subscribeToRoom(code) {
       if (!sb) return;
-      if (roomChannel) sb.removeChannel(roomChannel);
+      if (roomChannel) sbRooms.removeChannel(roomChannel);
       activeRoomCode = code.toUpperCase().trim();
       localStorage.setItem('together_room', activeRoomCode);
       setupPresence(activeRoomCode);
       updateRoomBadgeUI();
 
-      roomChannel = sb
+      roomChannel = sbRooms
         .channel(`room-${activeRoomCode}`)
         .on(
           "postgres_changes",
@@ -1970,7 +2016,7 @@
       statusEl.textContent = "Creating room...";
       const code = generateRoomCode();
       activeRoomCode = code;
-      const { error } = await sb.from("rooms").upsert({
+      const { error } = await sbRooms.from("rooms").upsert({
         code,
         state: getSharedPayload(),
         updated_at: new Date().toISOString()
@@ -2019,7 +2065,7 @@
       subscribeToRoom(cleanCode);
       pendingEvent = makeEvent("join");
       try{
-        const {data: fresh}=await sb.from("rooms").select("state").eq("code",cleanCode).single();
+        const {data: fresh}=await sbRooms.from("rooms").select("state").eq("code",cleanCode).single();
         const ra=fresh&&fresh.state&&fresh.state.answers;
         if(ra){ if(!state.answers) state.answers={}; Object.keys(ra).forEach(cid=>{ state.answers[cid]=Object.assign({}, state.answers[cid]||{}, ra[cid]); }); saveState(); }
       }catch(_){}
@@ -2032,7 +2078,7 @@
     }
 
     function leaveLiveRoom() {
-      if (sb && roomChannel) sb.removeChannel(roomChannel);
+      if (sbRooms && roomChannel) sbRooms.removeChannel(roomChannel);
       roomChannel = null;
       activeRoomCode = null;
       localStorage.removeItem('together_room');
@@ -2255,7 +2301,7 @@
             }
           } catch (_) {}
         };
-        setTimeout(check, 5000);
+        setTimeout(check, 1500);
         setInterval(check, 15 * 60 * 1000);
       } catch (_) {}
     }
@@ -2414,7 +2460,7 @@
         pendingEvent=makeEvent("answer",{cardId:card.id});
         if(sb && activeRoomCode){
           try{
-            const {data}=await sb.from("rooms").select("state").eq("code",activeRoomCode).single();
+            const {data}=await sbRooms.from("rooms").select("state").eq("code",activeRoomCode).single();
             const ra=data&&data.state&&data.state.answers;
             if(ra) Object.keys(ra).forEach(cid=>{ state.answers[cid]=Object.assign({}, ra[cid], state.answers[cid]||{}); });
           }catch(_){}
@@ -2799,8 +2845,10 @@
       document.getElementById("createCoupleBtn").addEventListener("click",async()=>{
         if(!authUser){ showPartnerNotification("Together 🔐","Sign in with your email first, then create your couple link."); return; }
         const code="LNK"+Math.random().toString(36).slice(2,8).toUpperCase();
-        const payload={couple:{createdBy:authUser.id,a:{uid:authUser.id,email:authUser.email,name:state.partnerA},b:null,at:new Date().toISOString()}};
-        try{ await sb.from("rooms").upsert({code,state:payload,updated_at:new Date().toISOString()});
+        const payload=Object.assign({}, getSharedPayload(), {couple:{createdBy:authUser.id,a:{uid:authUser.id,email:authUser.email,name:state.partnerA},b:null,at:new Date().toISOString()}});
+        state.couple=payload.couple;
+        try{ const {error:ce}=await sbRooms.from("rooms").upsert({code,state:payload,updated_at:new Date().toISOString()});
+          if(ce) throw ce;
           localStorage.setItem("together_couple",code); myIdentity="A"; localStorage.setItem("together_me","A");
           refreshAccount(); await joinLiveRoom(code); showPartnerNotification("Together 💞","Couple link created: "+code+" — send it to "+partnerName()+". You are now in your shared room — questions sync automatically.");
         }catch(e){ showPartnerNotification("Together","Could not create link: "+e.message); }
@@ -2810,12 +2858,15 @@
         const code=(document.getElementById("coupleCodeInput").value||"").trim().toUpperCase();
         if(code.length<6){ showPartnerNotification("Together 🔗","Enter your partner's couple code."); return; }
         try{
-          const {data,error}=await sb.from("rooms").select("state").eq("code",code).single();
+          const {data,error}=await sbRooms.from("rooms").select("state").eq("code",code).single();
           if(error||!data||!data.state||!data.state.couple){ showPartnerNotification("Together 🔗","Couple code not found — double-check it."); return; }
           const c=data.state.couple;
           if(c.a && c.a.uid===authUser.id){ showPartnerNotification("Together 💞","That's your own link — send the code to your partner."); return; }
           c.b={uid:authUser.id,email:authUser.email,name:state.partnerB};
-          await sb.from("rooms").upsert({code,state:{couple:c},updated_at:new Date().toISOString()});
+          const merged=Object.assign({}, data.state, {couple:c}); // keep card/queue/answers — v6 wiped them here
+          const {error:je}=await sbRooms.from("rooms").upsert({code,state:merged,updated_at:new Date().toISOString()});
+          if(je) throw je;
+          state.couple=c;
           localStorage.setItem("together_couple",code); myIdentity="B"; localStorage.setItem("together_me","B");
           refreshAccount(); await joinLiveRoom(code); renderAnswers(); renderPresence();
           showPartnerNotification("Together 💞","Linked! You and "+(c.a?c.a.name:"your partner")+" are now in your shared room — questions sync automatically.");
@@ -3000,10 +3051,10 @@
     window.renderBetween=renderBetween;
     async function syncBetween(){ saveState(); renderBetween(); if(activeRoomCode) await pushRoomState(); }
     function wireBetween(){
-      const send=document.getElementById("chatSend"); if(send&&!send.dataset.wired){send.dataset.wired=1; send.addEventListener("click",async()=>{const i=document.getElementById("chatInput"); if(!i.value.trim())return; if(!state.chat)state.chat=[]; state.chat.push({by:myIdentity,name:myName(),text:i.value.trim(),at:Date.now()}); i.value=""; pendingEvent=makeEvent("mood",{mood:"💌 sent you a message in Just Us"}); await syncBetween();});}
-      const ls=document.getElementById("letterSend"); if(ls&&!ls.dataset.wired){ls.dataset.wired=1; ls.addEventListener("click",async()=>{const i=document.getElementById("letterInput"); if(!i.value.trim())return; if(!state.letters)state.letters=[]; state.letters.push({by:myIdentity,name:myName(),text:i.value.trim(),at:Date.now()}); i.value=""; pendingEvent=makeEvent("mood",{mood:"💌 wrote you a love letter"}); await syncBetween(); showPartnerNotification("Together 💌","Love letter sent ❤️");});}
+      const send=document.getElementById("chatSend"); if(send&&!send.dataset.wired){send.dataset.wired=1; send.addEventListener("click",async()=>{const i=document.getElementById("chatInput"); if(!i.value.trim())return; if(!state.chat)state.chat=[]; state.chat.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),by:myIdentity,name:myName(),text:i.value.trim(),at:Date.now()}); i.value=""; pendingEvent=makeEvent("mood",{mood:"💌 sent you a message in Just Us"}); await syncBetween();});}
+      const ls=document.getElementById("letterSend"); if(ls&&!ls.dataset.wired){ls.dataset.wired=1; ls.addEventListener("click",async()=>{const i=document.getElementById("letterInput"); if(!i.value.trim())return; if(!state.letters)state.letters=[]; state.letters.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),by:myIdentity,name:myName(),text:i.value.trim(),at:Date.now()}); i.value=""; pendingEvent=makeEvent("mood",{mood:"💌 wrote you a love letter"}); await syncBetween(); showPartnerNotification("Together 💌","Love letter sent ❤️");});}
       const da=document.getElementById("dateAdd"); if(da&&!da.dataset.wired){da.dataset.wired=1; da.addEventListener("click",async()=>{const n=document.getElementById("dateName"),w=document.getElementById("dateWhen"); if(!n.value.trim()||!w.value)return; if(!state.specialDates)state.specialDates=[]; state.specialDates.push({name:n.value.trim(),when:w.value}); n.value=""; await syncBetween();});}
-      const ma=document.getElementById("memoryAdd"); if(ma&&!ma.dataset.wired){ma.dataset.wired=1; ma.addEventListener("click",async()=>{const i=document.getElementById("memoryInput"); if(!i.value.trim())return; if(!state.memories)state.memories=[]; state.memories.push({by:myIdentity,name:myName(),text:i.value.trim(),at:Date.now()}); i.value=""; await syncBetween();});}
+      const ma=document.getElementById("memoryAdd"); if(ma&&!ma.dataset.wired){ma.dataset.wired=1; ma.addEventListener("click",async()=>{const i=document.getElementById("memoryInput"); if(!i.value.trim())return; if(!state.memories)state.memories=[]; state.memories.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),by:myIdentity,name:myName(),text:i.value.trim(),at:Date.now()}); i.value=""; await syncBetween();});}
       renderBetween();
     }
 
@@ -3015,12 +3066,17 @@
       location.href=location.pathname+"?fresh="+Date.now();
     };
     document.addEventListener("click",e=>{ if(e.target&&e.target.id==="hardResetBtn") window.hardResetTogether(); });
-    setInterval(async()=>{
+    async function pollRoom(){
       if(!sb||!activeRoomCode||applyingRemote) return;
-      try{ const {data}=await sb.from("rooms").select("state").eq("code",activeRoomCode).single();
+      try{ const {data}=await sbRooms.from("rooms").select("state").eq("code",activeRoomCode).single();
         if(data&&data.state) applyRemoteState(data.state);
       }catch(_){}
-    },5000);
+    }
+    setInterval(pollRoom,3000);
+    setInterval(()=>{ if(activeRoomCode && !applyingRemote) pushRoomState(false); },20000);
+    document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") pollRoom(); });
+    window.addEventListener("focus",pollRoom);
+    window.addEventListener("online",pollRoom);
 
     // v6.3 text invite to partner's number
     window.textInvitePartner=async function(){
