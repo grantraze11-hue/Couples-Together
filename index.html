@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icon-192.png" />
   <title>Together — Couples Intimacy &amp; Connection Game</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="" />
-  <script src="./supabase.js?v=7.0.0"></script>
+  <script src="./supabase.js?v=7.1.0"></script>
   <style>
     :root {
       --bg: #0f0b14;
@@ -629,6 +629,31 @@
     body[data-view="chat"] #chatView{display:block;} body[data-view="chat"] .workspace{display:none !important;}
     .btn{color:#2b2135;} .chip{color:#2b2135 !important;} label{color:#4a3a5a !important;font-weight:700;}
     .play-card{color:#fff !important;} .prompt-text{color:#fff !important;text-shadow:0 2px 14px rgba(0,0,0,.35);} .play-card .tip-text,.play-card small{color:rgba(255,255,255,.92) !important;}
+
+    /* v7.1 Pass-and-Play (in person, one device) */
+    #passPlayView{position:fixed;inset:0;z-index:1200;overflow:auto;background:linear-gradient(160deg,#fff7fa,#fdf2f8 55%,#f5f3ff);color:#3b1d3a;padding:18px 16px 96px;}
+    #passPlayView.hidden{display:none;}
+    .pp-wrap{max-width:640px;margin:0 auto;}
+    .pp-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+    .pp-title{font-size:1.35rem;font-weight:900;}
+    .pp-sub{color:#8a7a96;font-weight:600;margin-top:4px;line-height:1.5;}
+    .pp-card{background:#fff;border:2px solid #f3c6d8;border-radius:22px;padding:22px;margin-top:16px;box-shadow:0 14px 40px rgba(255,92,138,.14);}
+    .pp-deck{display:inline-block;background:#ffe4ef;color:#c2255c;border:1px solid #f3c6d8;border-radius:999px;padding:4px 12px;font-weight:800;font-size:.82rem;}
+    .pp-prompt{font-size:1.35rem;font-weight:800;line-height:1.45;margin-top:14px;}
+    .pp-tip{color:#8a7a96;line-height:1.55;margin-top:10px;}
+    .pp-turn{font-size:1.05rem;font-weight:900;color:#c2255c;margin-top:16px;}
+    .pp-input{width:100%;margin-top:10px;padding:14px;border-radius:16px;border:2px solid #f3c6d8;font-size:1rem;font-family:inherit;box-sizing:border-box;}
+    .pp-btn{display:block;width:100%;padding:16px;margin-top:12px;border:none;border-radius:999px;background:linear-gradient(90deg,#ff5c8a,#a855f7);color:#fff;font-size:1.05rem;font-weight:900;cursor:pointer;}
+    .pp-btn-ghost{display:block;width:100%;padding:14px;margin-top:10px;border:2px solid #f3c6d8;border-radius:999px;background:#fff;color:#3b1d3a;font-weight:800;cursor:pointer;}
+    .pp-modes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+    .pp-mode{flex:1;padding:13px 8px;border:2px solid #f3c6d8;border-radius:16px;background:#fff;font-weight:800;cursor:pointer;color:#3b1d3a;}
+    .pp-mode.on{border-color:#ff5c8a;background:#ffe4ef;outline:2px solid #ff5c8a;}
+    .pp-error{color:#c2255c;font-weight:700;margin-top:10px;line-height:1.5;min-height:1.2em;}
+    .pp-pass{text-align:center;padding:34px 22px;}
+    .pp-pass .pp-big{font-size:3rem;}
+    .pp-answer{background:#fff7fa;border:1px solid #f3c6d8;border-radius:16px;padding:14px;margin-top:12px;line-height:1.6;white-space:pre-wrap;word-break:break-word;}
+    .pp-names{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+    .pp-names input{flex:1;min-width:140px;padding:12px;border-radius:14px;border:2px solid #f3c6d8;font-size:1rem;box-sizing:border-box;}
   </style>
 </head>
 <body>
@@ -750,6 +775,7 @@
       </div>
       <div class="home-grid">
         <button class="home-tile" id="tilePlay"><span class="tile-ico">🎴</span>Play Cards<small>Answer together, live</small></button>
+        <button class="home-tile" id="tilePassPlay"><span class="tile-ico">📱</span>Play In Person<small>One phone, pass &amp; play</small></button>
         <button class="home-tile" id="tileMissYou"><span class="tile-ico">💌</span>Miss You<small>Send a love surprise</small></button>
         <button class="home-tile" id="tileCheckIn"><span class="tile-ico">🗓️</span>Weekly Check-In<small>Connect on purpose</small></button>
         <button class="home-tile" id="tileFoundation"><span class="tile-ico">🪨</span>Solid Foundation<small>Built on Jesus</small></button>
@@ -914,7 +940,7 @@
       <!-- CARD STAGE -->
       <section class="stage-col">
         <div id="dailyBanner" class="daily-banner"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px;"><button id="inviteBtn" class="btn btn-primary btn-sm" style="flex:1;padding:12px;">💌 Invite Partner — One-Tap Join Link</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px;"><button id="inviteBtn" class="btn btn-primary btn-sm" style="flex:1;padding:12px;">💌 Invite Partner — One-Tap Join Link</button><button id="passPlayBtn" class="btn btn-sm" style="flex:1;padding:12px;">📱 Play Together In Person — One Phone</button></div>
         <div id="identityBar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
           <span style="color:var(--muted);font-size:.85rem;">On this phone I am:</span>
           <button id="iamABtnGame" class="btn btn-sm">Partner 1</button>
@@ -1115,6 +1141,20 @@
     </div>
   </div>
 
+
+  <!-- v7.1 PASS-AND-PLAY: in person, one phone/tablet -->
+  <section id="passPlayView" class="hidden" aria-label="Play together in person">
+    <div class="pp-wrap">
+      <div class="pp-top">
+        <div>
+          <div class="pp-title">📱 Play Together In Person</div>
+          <div class="pp-sub">One phone, two hearts — take turns, no peeking. Answers reveal together.</div>
+        </div>
+        <button id="ppExitBtn" class="btn btn-sm" type="button">✕ Exit</button>
+      </div>
+      <div id="ppBody"></div>
+    </div>
+  </section>
   <!-- LIVE UPDATE TOAST -->
   <div id="partnerToast" class="update-toast hidden" style="bottom:84px;">
     <span>🔔</span>
@@ -1126,7 +1166,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "7.0.0";
+    const APP_VERSION = "7.1.0";
     const STORAGE_KEY = "together_couples_state_v1";
 
     // Supabase Project URL is pre-filled. Replace ONLY the Publishable Key placeholder below:
@@ -3144,6 +3184,152 @@
       document.getElementById('gameTabBtn').addEventListener('click',()=>setView('game'));
       document.getElementById('setupTabBtn').addEventListener('click',()=>setView('setup'));
       document.getElementById('startGameBtn').addEventListener('click',()=>setView('game'));
+    })();
+  </script>
+
+  <script>
+    // v7.1 Pass-and-Play: in person on ONE device. Local-first; answers are
+    // saved into state.answers (Our Answers) and pushed to the live room
+    // only if already linked — never touches room/card sync state.
+    (function(){
+      var pp = { mode:null, queue:[], idx:0, phase:"setup", first:"A", answers:{}, saved:false };
+      var LAZY=["idk","i dont know","i do not know","dunno","no idea","nothing","na","n a","pass","skip","whatever","idc","i dont care","not sure","unsure","hmm","ok","yes","no","maybe","same","ditto"];
+      function $(id){ return document.getElementById(id); }
+      function nameOf(k){ var n=(k==="A"?state.partnerA:state.partnerB)||""; n=String(n).trim(); return n||(k==="A"?"Partner 1":"Partner 2"); }
+      function other(k){ return k==="A"?"B":"A"; }
+      function card(){ return pp.queue[pp.idx]||null; }
+      function buildQueue(){
+        var pool=allCards().filter(function(c){
+          if(c.deck==="Weekly Check-In"||c.deck==="Foundation Journey"||c.deck==="Love Languages") return false;
+          if(!state.includeDesire && c.deck==="Desire") return false;
+          if(pp.mode==="christian") return c.deck==="Christian (KJV)";
+          if(pp.mode==="standard") return c.deck!=="Christian (KJV)";
+          return true; // mixture
+        });
+        pp.queue=shuffleArray(pool); pp.idx=0;
+      }
+      function valid(text){
+        var norm=text.toLowerCase().replace(/[^a-z ]/g,"").replace(/\s+/g," ").trim();
+        return !(LAZY.indexOf(norm)>=0 || norm.split(" ").length<3);
+      }
+      function render(){
+        var body=$("ppBody"); if(!body) return;
+        if(pp.phase==="setup"){
+          body.innerHTML =
+            '<div class="pp-card"><div class="pp-turn" style="margin-top:0;">Who is playing?</div>'
+            + '<div class="pp-names"><input id="ppNameA" maxlength="24" value="'+escHtml(nameOf("A"))+'" aria-label="Partner 1 name">'
+            + '<input id="ppNameB" maxlength="24" value="'+escHtml(nameOf("B"))+'" aria-label="Partner 2 name"></div>'
+            + '<div class="pp-turn">Choose your deck</div><div class="pp-modes">'
+            + '<button type="button" class="pp-mode" data-ppmode="standard">💞 Standard</button>'
+            + '<button type="button" class="pp-mode" data-ppmode="christian">✝️ Christian (KJV)</button>'
+            + '<button type="button" class="pp-mode" data-ppmode="mixture">🕊️ Mixture</button></div>'
+            + '<p class="pp-tip">'+escHtml(nameOf(pp.first))+' answers first this card. Their answer stays hidden until you have both answered — then you reveal together.</p>'
+            + '<button type="button" class="pp-btn" id="ppStartBtn">▶ Start — Hand to '+escHtml(nameOf(pp.first))+'</button></div>';
+          body.querySelectorAll("[data-ppmode]").forEach(function(b){
+            b.classList.toggle("on", b.dataset.ppmode===pp.mode);
+            b.addEventListener("click",function(){ var a=$("ppNameA"),bb=$("ppNameB"); if(a&&a.value.trim()) state.partnerA=a.value.trim(); if(bb&&bb.value.trim()) state.partnerB=bb.value.trim(); pp.mode=b.dataset.ppmode; render(); });
+          });
+          $("ppStartBtn").addEventListener("click",function(){
+            var a=$("ppNameA").value.trim(), b=$("ppNameB").value.trim();
+            if(a) state.partnerA=a; if(b) state.partnerB=b;
+            saveState(); if(window.renderHome) renderHome();
+            buildQueue(); pp.answers={}; pp.saved=false; pp.phase="turn1"; render();
+          });
+          return;
+        }
+        var c=card();
+        if(!c){ buildQueue(); c=card(); if(!c){ body.innerHTML='<div class="pp-card"><p class="pp-prompt">No cards in this deck.</p><button type="button" class="pp-btn" id="ppBackSetup">Choose another deck</button></div>'; $("ppBackSetup").addEventListener("click",function(){pp.phase="setup";render();}); return; } }
+        if(pp.phase==="pass"){
+          // First answer lives only in pp.answers (JS memory) — never in DOM here.
+          body.innerHTML =
+            '<div class="pp-card pp-pass"><div class="pp-big">🔒</div>'
+            + '<p class="pp-prompt">Answer locked in.</p>'
+            + '<p class="pp-tip">No peeking — hand the phone to <strong>'+escHtml(nameOf(other(pp.first)))+'</strong>.</p>'
+            + '<button type="button" class="pp-btn" id="ppHandBtn">📱 I am '+escHtml(nameOf(other(pp.first)))+' — Show My Card</button></div>';
+          $("ppHandBtn").addEventListener("click",function(){ pp.phase="turn2"; render(); var t=$("ppAnswer"); if(t) t.focus(); });
+          return;
+        }
+        if(pp.phase==="reveal"){
+          var aA=pp.answers.A||"", aB=pp.answers.B||"";
+          body.innerHTML =
+            '<div class="pp-card"><span class="pp-deck">'+escHtml(c.deck)+'</span>'
+            + '<p class="pp-prompt">'+escHtml(c.prompt)+'</p>'
+            + '<div class="pp-answer"><strong>💬 '+escHtml(nameOf("A"))+':</strong>\n'+escHtml(aA)+'</div>'
+            + '<div class="pp-answer"><strong>💬 '+escHtml(nameOf("B"))+':</strong>\n'+escHtml(aB)+'</div>'
+            + '<p class="pp-tip">Read them together, talk it through — then move on when you are both ready. Saved to Our Answers.</p>'
+            + '<button type="button" class="pp-btn" id="ppNextBtn">✅ Done — Next Card →</button>'
+            + '<button type="button" class="pp-btn-ghost" id="ppChangeDeckBtn">Change deck / names</button></div>';
+          $("ppNextBtn").addEventListener("click",function(){
+            pp.idx+=1; if(pp.idx>=pp.queue.length) buildQueue();
+            pp.first=other(pp.first); pp.answers={}; pp.saved=false; pp.phase="turn1"; render();
+            window.scrollTo({top:0,behavior:"instant"});
+          });
+          $("ppChangeDeckBtn").addEventListener("click",function(){ pp.phase="setup"; pp.answers={}; render(); });
+          return;
+        }
+        // turn1 / turn2
+        var who = pp.phase==="turn1" ? pp.first : other(pp.first);
+        body.innerHTML =
+          '<div class="pp-card"><span class="pp-deck">'+escHtml(c.deck)+'</span>'
+          + '<span class="pp-tip" style="margin-left:8px;">Card '+(pp.idx+1)+' of '+pp.queue.length+'</span>'
+          + '<p class="pp-prompt">'+escHtml(c.prompt)+'</p>'
+          + (c.tip?'<p class="pp-tip">'+escHtml(c.tip)+'</p>':"")
+          + '<div class="pp-turn">✍️ '+escHtml(nameOf(who))+', your turn — answer honestly</div>'
+          + '<textarea id="ppAnswer" class="pp-input" rows="4" placeholder="Type your real answer here — no &quot;I don\'t know&quot; ❤️ It stays hidden until you both answer."></textarea>'
+          + '<div class="pp-error" id="ppError"></div>'
+          + '<button type="button" class="pp-btn" id="ppSubmitBtn">🔒 Lock In My Answer</button>'
+          + (pp.phase==="turn1"?'<button type="button" class="pp-btn-ghost" id="ppPassCardBtn">Pass this card (no pressure)</button>':"")
+          + '</div>';
+        $("ppSubmitBtn").addEventListener("click",function(){
+          var text=$("ppAnswer").value.trim();
+          if(!text){ $("ppError").textContent="Type your answer first ❤️"; return; }
+          if(!valid(text)){ $("ppError").textContent="❤️ No \"I don't know\" answers — your partner deserves your real heart. Write at least a full sentence."; return; }
+          pp.answers[who]=text;
+          $("ppAnswer").value=""; // clear before any other screen renders
+          if(pp.phase==="turn1"){ pp.phase="pass"; render(); window.scrollTo({top:0,behavior:"instant"}); }
+          else { saveRound(c); pp.phase="reveal"; render(); window.scrollTo({top:0,behavior:"instant"}); }
+        });
+        var passBtn=$("ppPassCardBtn");
+        if(passBtn) passBtn.addEventListener("click",function(){
+          pp.idx+=1; if(pp.idx>=pp.queue.length) buildQueue();
+          pp.answers={}; pp.saved=false; pp.phase="turn1"; render();
+        });
+        var t=$("ppAnswer"); if(t) setTimeout(function(){ try{t.focus();}catch(_){} },50);
+      }
+      function saveRound(c){
+        if(pp.saved) return; pp.saved=true;
+        if(!state.answers) state.answers={};
+        if(!state.answers[c.id]) state.answers[c.id]={};
+        var now=new Date().toISOString();
+        state.answers[c.id].A={text:pp.answers.A||"", at:now};
+        state.answers[c.id].B={text:pp.answers.B||"", at:now};
+        state.playedCount=(state.playedCount||0)+1;
+        try{ markPlayedToday(); }catch(_){}
+        saveState();
+        try{ renderAnswers(); }catch(_){}
+        // Linked couple: share via normal merge push (does not move live card).
+        try{ if(activeRoomCode) pushRoomState(false); }catch(_){}
+      }
+      function openPassPlay(){
+        if(!pp.mode) pp.mode=["standard","christian","mixture"].indexOf(state.versionMode)>=0?state.versionMode:"standard";
+        pp.phase="setup"; pp.answers={}; pp.saved=false;
+        $("passPlayView").classList.remove("hidden");
+        document.body.style.overflow="hidden";
+        render(); window.scrollTo({top:0,behavior:"instant"});
+      }
+      function closePassPlay(){
+        pp.answers={}; pp.phase="setup";
+        var body=$("ppBody"); if(body) body.innerHTML="";
+        $("passPlayView").classList.add("hidden");
+        document.body.style.overflow="";
+        try{ renderAnswers(); }catch(_){}
+      }
+      window.openPassPlay=openPassPlay;
+      document.addEventListener("click",function(e){
+        if(!e.target) return;
+        if(e.target.id==="tilePassPlay"||e.target.id==="passPlayBtn") openPassPlay();
+        if(e.target.id==="ppExitBtn") closePassPlay();
+      });
     })();
   </script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
